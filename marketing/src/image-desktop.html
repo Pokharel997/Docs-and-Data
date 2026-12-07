@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="brand.css">
+<style>
+  body { width: 1600px; height: 900px; overflow: hidden; position: relative; }
+  .bg { position: absolute; inset: 0; background: radial-gradient(1200px 700px at 85% 30%, #34485c 0%, transparent 60%), linear-gradient(160deg, var(--slate-1), var(--slate-2) 70%); }
+  .grid { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.06) 1.2px, transparent 1.2px); background-size: 28px 28px; }
+  .copy { position: absolute; left: 90px; top: 96px; width: 560px; color: var(--slate-ink); }
+  .logo { height: 64px; display: block; margin-left: -16px; }
+  .eyebrow { margin-top: 56px; font-size: 15px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #9fb4ca; }
+  h1 { margin: 14px 0 0; font-size: 66px; line-height: 1.04; font-weight: 700; letter-spacing: -.02em; }
+  h1 em { font-style: normal; color: var(--amp-dark); }
+  p.lead { margin: 24px 0 0; font-size: 21px; line-height: 1.5; color: #c9d3dd; }
+  .chips { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; font-size: 18px; }
+  .os { position: absolute; left: 90px; bottom: 76px; display: flex; gap: 14px; }
+  .os span { padding: 10px 18px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: 16px; font-weight: 600; color: var(--slate-ink); }
+  .w1 { position: absolute; left: 700px; top: 150px; width: 1000px; transform: perspective(2400px) rotateY(-7deg); transform-origin: left center; }
+  .w2 { position: absolute; left: 1020px; top: 470px; width: 640px; transform: perspective(2400px) rotateY(-7deg); }
+  .bar4 { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .bar4 i:nth-child(1) { background: var(--doc); } .bar4 i:nth-child(2) { background: var(--json); } .bar4 i:nth-child(3) { background: var(--media); } .bar4 i:nth-child(4) { background: var(--csv); }
+</style></head><body>
+<div class="bg"></div><div class="grid"></div>
+<div class="copy">
+  <img class="logo" src="../assets/logo-horizontal-dark.svg" alt="Docs & Data">
+  <div class="eyebrow">Desktop app</div>
+  <h1>Every file.<br>One <em>window.</em></h1>
+  <p class="lead">Spreadsheets, Word documents, PDFs, slides and JSON open side by side in tabs. Edit, sign, compare, and save straight back to disk.</p>
+  <div class="chips"><span class="chip csv">CSV · XLSX</span><span class="chip doc">DOCX</span><span class="chip pdf">PDF</span><span class="chip json">JSON</span><span class="chip slides">PPTX</span><span class="chip media">VIDEO</span></div>
+</div>
+<div class="os"><span>macOS</span><span>Linux</span><span>Windows</span></div>
+<div class="win w1"><div class="bar"><b></b><b></b><b></b><span>Budget 2026.csv – Docs &amp; Data</span></div><img src="../assets/sheet-light.png"></div>
+<div class="win dark w2"><div class="bar"><b></b><b></b><b></b><span>Launch plan.docx</span></div><img src="../assets/doc-light.png"></div>
+<div class="bar4"><i></i><i></i><i></i><i></i></div>
+</body></html>

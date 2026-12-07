@@ -34,7 +34,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "category": "Office",
+    "category": "Productivity",
     "shortDescription": "Open and edit spreadsheets, Word documents, JSON and more in tabs",
     "longDescription": "Docs & Data opens CSV, Excel, Word, JSON, Markdown, YAML, XML, text, PDF, video and image files in tabs, with folder browsing, find & replace, charts and file comparison. It also lets the Docs & Data browser extension hand files over for editing.",
     "icon": [
@@ -77,6 +77,39 @@
         "name": "Word Document",
         "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "pptx"
+        ],
+        "name": "PowerPoint Presentation",
+        "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "zip",
+          "tar",
+          "gz",
+          "tgz"
+        ],
+        "name": "Archive",
+        "mimeType": "application/zip",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "sqlite",
+          "sqlite3",
+          "db",
+          "db3"
+        ],
+        "name": "SQLite Database",
+        "mimeType": "application/vnd.sqlite3",
+        "role": "Viewer",
         "rank": "Alternate"
       },
       {

@@ -17,34 +17,95 @@ function cycleTheme() {
 function openSettings() {
   $('#setTheme').value = settings.theme;
   $('#setBackups').checked = settings.backups;
-  $('#gClientId').value = gClientId();
+  $('#gClientId').value = gOwnClientId();
+  $('#gAdvanced').open = !G_BUILTIN[Host.kind] && !gOwnClientId();
+  renderGoogleSettings();
   $('#settings').showModal();
 }
+// ---------------------------------------------------------------- Google sign-in setup (Settings)
+const G_BUNDLE_ID = 'com.pokharel.datadocs'; // app/Info.plist
+function renderGoogleSettings() {
+  const copy = v => `<span class="g-copy"><code>${esc(v)}</code><button type="button" data-copy="${esc(v)}">Copy</button></span>`;
+  const link = (href, text) => `<a href="${href}" data-ext>${text}</a>`;
+  const client = {
+    mac: `${link('https://console.cloud.google.com/auth/clients/create', 'Create a client ID')}: Application type <b>iOS</b> (Google uses this type for Mac apps too), Bundle ID ${copy(G_BUNDLE_ID)}`,
+    extension: `${link('https://console.cloud.google.com/auth/clients/create', 'Create a client ID')}: Application type <b>Web application</b>. Under <b>Authorized redirect URIs</b> add ${copy(window.chrome?.identity?.getRedirectURL?.() || '')}`,
+    browser: `${link('https://console.cloud.google.com/auth/clients/create', 'Create a client ID')}: Application type <b>Web application</b>. Under <b>Authorized JavaScript origins</b> add ${copy(location.origin)}`,
+  }[Host.kind];
+  let warn = '';
+  if (Host.kind === 'linux') warn = 'Google sign-in isn\'t available in the Linux/Windows app yet. Shared links still work; for private files use the browser version.';
+  else if (!gSignInHost()) warn = 'This page was opened from a file, and Google only allows sign-in on a web address. Run <code>cd web &amp;&amp; python3 -m http.server 8000</code> and open <code>http://localhost:8000</code>.';
+  $('#gSetup').innerHTML = warn ? `<p class="g-warn">${warn}</p>` : `<ol>
+    <li>${link('https://console.cloud.google.com/projectcreate', 'Create a Google Cloud project')} (free; any name, e.g. “Docs &amp; Data”).</li>
+    <li>${link('https://console.cloud.google.com/apis/library/drive.googleapis.com', 'Turn on the Google Drive API')}: click <b>Enable</b>.</li>
+    <li>${link('https://console.cloud.google.com/auth/overview', 'Set up the sign-in screen')}: <b>Get started</b>, app name “Docs &amp; Data”, your email, audience <b>External</b>. Then on the ${link('https://console.cloud.google.com/auth/audience', 'Audience page')} add <b>every Google account</b> you'll use under <b>Test users</b> (otherwise Google shows “access blocked”).</li>
+    <li>${client}</li>
+    <li>Copy the <b>Client ID</b> Google shows, paste it below, then click <b>Sign in with Google</b>.</li>
+  </ol>`;
+  $('#gClientId').closest('label').classList.toggle('hide', !!warn);
+  $('#gAddAccount').classList.toggle('hide', !!warn);
+  $('#gAddAccount').textContent = gAccounts().length ? 'Sign in with another Google account' : 'Sign in with Google';
+  const list = gAccounts();
+  $('#gAccountList').innerHTML = list.length
+    ? list.map(a => `<li><span>${esc(a)}</span><button type="button" data-signout="${esc(a)}">Remove</button></li>`).join('')
+    : '<li class="empty">No accounts yet</li>';
+}
+$('#settings').addEventListener('click', async e => {
+  const a = e.target.closest('a[data-ext]');
+  if (a) { e.preventDefault(); openExternal(a.href); return; }
+  const c = e.target.closest('[data-copy]');
+  if (c) {
+    try { await navigator.clipboard.writeText(c.dataset.copy); } catch { copyRich(esc(c.dataset.copy), c.dataset.copy); }
+    c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1500);
+    return;
+  }
+  const out = e.target.closest('[data-signout]');
+  if (out) { await gSignOut(out.dataset.signout); renderGoogleSettings(); }
+});
+function storeClientId(v) {
+  if (v === gClientId()) return false;
+  v ? localStorage.setItem(gClientKey, v) : localStorage.removeItem(gClientKey);
+  for (const k in gTokens) delete gTokens[k]; // tokens belong to the old client ID
+  return true;
+}
+$('#gAddAccount').onclick = async () => {
+  const v = $('#gClientId').value.trim();
+  if (v && !/\.apps\.googleusercontent\.com$/.test(v)) { $('#gAdvanced').open = true; return toast('That doesn\'t look like a client ID. It ends in .apps.googleusercontent.com', 5000); }
+  storeClientId(v);
+  if (!gClientId()) { $('#gAdvanced').open = true; $('#gClientId').focus(); return toast('Google sign-in isn\'t built into this copy yet. Follow the steps under Advanced once, then sign in.', 6000); }
+  try {
+    const { email } = await gSignIn(null);
+    toast(`Signed in as ${email}`, 3500);
+  } catch (e) {
+    const m = e.message || '';
+    toast(/access_denied|blocked/i.test(m) ? 'Google blocked the sign-in. This account must be added as a Test user in the Google Cloud project (Advanced, step 3).'
+      : /redirect_uri|origin|invalid_client|invalid_request/i.test(m) ? `Google rejected the client ID setup (${m}). Check step 4.`
+      : `Sign-in failed: ${m}`, 8000);
+  }
+  renderGoogleSettings();
+};
 $('#btnSettings').onclick = openSettings;
-$('#setBackups').closest('label').classList.toggle('hide', !native);
+$('#setBackups').closest('label').classList.toggle('hide', !native && !Host.ext); // extension: backups of local files saved in place
 $('#settings').addEventListener('close', () => {
   if ($('#settings').returnValue !== 'save') return;
   settings.theme = $('#setTheme').value;
   settings.backups = $('#setBackups').checked;
   saveSettings(); applyTheme();
   const v = $('#gClientId').value.trim();
-  const had = gClientId();
-  v ? localStorage.setItem('dd.gClientId', v) : localStorage.removeItem('dd.gClientId');
-  gToken = null;
-  if (v !== had) toast(v ? (canUploadToGoogle() ? 'Google upload is on' : 'Saved. Direct upload needs the app served over http(s); copy & paste is used meanwhile.') : 'Google upload is off', 5000);
+  if (storeClientId(v)) toast(!gClientId() ? 'Google sign-in is off' : gAccounts().length ? 'Settings saved' : 'Saved. Now click Sign in with Google in Settings.', 5000);
   else toast('Settings saved');
 });
 
 // ================================================================ session: reopen tabs, folders and unsaved work
 let saveTimer = null, sessionReady = false, pendingSave = false;
 function scheduleSave() {
-  if (!sessionReady || VIEWER) return; // each extension tab is independent; only desktop/browser editors restore sessions
+  if (!sessionReady || VIEWER || Host.ext) return; // each extension tab is independent; only desktop/browser editors restore sessions
   pendingSave = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveSession, 1200);
 }
 const storableRef = ref => ref && {
-  name: ref.name, path: ref.path || null, url: ref.url || null, handle: ref.handle || null,
+  name: ref.name, path: ref.path || null, url: ref.url || null, handle: ref.handle || null, google: ref.google || null,
   // plain File objects (no path or handle) can be kept in IndexedDB if they're not huge
   file: !ref.path && !ref.handle && ref.file && ref.file.size < 25e6 && kindOf(ref.name) !== 'media' ? ref.file : null,
 };
@@ -55,7 +116,7 @@ async function saveSession() {
   const kept = [];
   for (const t of tabs) {
     if (t.kind === 'chart' || t.kind === 'diff') continue;
-    const e = { kind: t.kind, name: t.name, dirty: t.dirty, ref: storableRef(t.ref) };
+    const e = { kind: t.kind, name: t.name, dirty: t.dirty, ref: storableRef(t.ref), finfo: t.finfo || null };
     if (t.kind !== 'home' && (t.dirty || !reopenable(e.ref)) && t.view?.draft) {
       try { e.draft = t.view.draft(); } catch { /* skip */ }
     }
@@ -108,6 +169,8 @@ async function restoreSession() {
   }
   const created = [];
   let drafts = 0;
+  // files are read only when their tab is shown, so a session with many tabs (or one big file) doesn't stall startup
+  const lazy = () => ({ defer: true, after: tabs[tabs.length - 1] || null });
   for (const e of s.tabs || []) {
     let tab = null;
     try {
@@ -117,16 +180,19 @@ async function restoreSession() {
         tab = addTab(e.kind, e.name, { ref, key: ref && refKey(ref) });
         restoreDraft(tab, e.draft);
         if (e.dirty) { tab.dirty = true; drafts++; }
-        if (ref) tab.mtime = await statRef(ref);
-      } else if (ref?.url) { openVideoURL(ref.url); tab = active; }
-      else if (ref?.path && native) tab = await openRef(ref);
-      else if (ref?.file) tab = await openRef(ref);
+        if (ref) await trackFile(tab);
+      } else if (ref?.google) tab = ref.file ? await openRef(ref, lazy()) : (await openGoogleLink(googleExportURL(ref.google)), active);
+      else if (ref?.url && kindOf(ref.name) === 'pdf') tab = await openRef(ref, lazy());
+      else if (ref?.url) { openVideoURL(ref.url); tab = active; }
+      else if (ref?.path && native) tab = await openRef(ref, lazy());
+      else if (ref?.file) tab = await openRef(ref, lazy());
       else if (ref?.handle) {
         const perm = await ref.handle.queryPermission?.({ mode: 'read' });
-        if (perm === 'granted') tab = await openRef(ref);
+        if (perm === 'granted') tab = await openRef(ref, lazy());
         else { tab = addTab(e.kind, e.name, { ref, key: refKey(ref) }); permissionPlaceholder(tab, ref); }
       }
     } catch (err) { console.warn('restore failed', e.name, err); }
+    if (tab && e.finfo && !tab.finfo) tab.finfo = e.finfo;
     created.push(tab);
   }
   if (!tabs.length) return false;
@@ -141,36 +207,79 @@ async function restoreSession() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pendingSave) saveSession(); });
 addEventListener('pagehide', () => { if (pendingSave) saveSession(); });
-addEventListener('beforeunload', e => { if (!native && pendingSave && tabs.some(t => t.dirty)) { saveSession(); e.preventDefault(); } });
+// the extension keeps no session, so closing a tab with unsaved edits always asks first
+addEventListener('beforeunload', e => { if (!native && (pendingSave || Host.ext) && tabs.some(t => t.dirty)) { if (pendingSave) saveSession(); e.preventDefault(); } });
 
-// ================================================================ notice files changed by other apps
+// ================================================================ notice files changed, renamed or removed by other apps
 async function checkExternal() {
   for (const t of tabs) {
-    if (!t.ref || t.mtime == null || t.checking || t.kind === 'media') continue;
+    if (!t.ref || t.checking || t.kind === 'media' || t.pending || t.loading) continue;
     if (!(t.ref.path && native) && !t.ref.handle) continue;
+    if (t.mtime == null && !t.missing) continue;
     t.checking = true;
-    const m = await statRef(t.ref);
+    try { await checkTab(t); } catch { /* try again next time */ }
     t.checking = false;
-    if (m == null || m === t.mtime) continue;
-    t.mtime = m;
-    if (!t.dirty) {
-      try { await loadInto(t, t.ref); toast(`${t.name} was changed by another app and has been reloaded`, 3500); } catch { /* ignore */ }
-    } else if (!t.el.querySelector('.banner')) {
+  }
+}
+async function checkTab(t) {
+  const info = await statInfo(t.ref);
+  if (info?.missing) {
+    if (t.missing === 'searched') return; // looked already; again when the window comes back to the front
+    const moved = await locateRef(t.ref, t.finfo);
+    if (moved) {
+      const old = t.ref.name;
+      await applyRename(t, moved);
+      toast(`${old} was renamed to ${moved.name} outside Docs & Data`, 4000);
+      return;
+    }
+    t.missing = 'searched';
+    if (!t.el.querySelector('.banner.missing')) {
       const b = document.createElement('div');
-      b.className = 'banner';
-      b.innerHTML = `<span>“${esc(t.name)}” was changed by another app.</span><button data-b="reload">Load their version</button><button data-b="keep">Keep mine</button>`;
-      b.onclick = async e => {
+      b.className = 'banner missing';
+      b.innerHTML = `<span>“${esc(t.ref.name)}” was moved, renamed or deleted outside Docs & Data.</span><button data-b="saveas">Save as…</button><button data-b="close">Close tab</button>`;
+      b.onclick = e => {
         const a = e.target.closest('[data-b]')?.dataset.b;
-        if (!a) return;
-        b.remove();
-        if (a === 'reload') { await loadInto(t, t.ref); setDirty(t, false); }
+        if (a === 'saveas') saveTab(t, true).then(() => { if (!t.dirty) { t.missing = false; b.remove(); } });
+        if (a === 'close') closeTab(t);
       };
       (t.el.querySelector('.toolbar') || t.el.firstElementChild)?.after(b);
     }
+    return;
+  }
+  if (t.missing) { t.missing = false; t.el.querySelector('.banner.missing')?.remove(); } // it came back
+  if (!info) return;
+  t.finfo = { mtime: info.mtime, size: info.size, ino: info.ino || 0 };
+  const m = info.mtime;
+  if (m == null || m === t.mtime) return;
+  t.mtime = m;
+  if (!t.dirty) {
+    try { await loadInto(t, t.ref); toast(`${t.name} was changed by another app and has been reloaded`, 3500); } catch { /* ignore */ }
+  } else if (!t.el.querySelector('.banner:not(.missing)')) {
+    const b = document.createElement('div');
+    b.className = 'banner';
+    b.innerHTML = `<span>“${esc(t.name)}” was changed by another app.</span><button data-b="reload">Load their version</button><button data-b="keep">Keep mine</button>`;
+    b.onclick = async e => {
+      const a = e.target.closest('[data-b]')?.dataset.b;
+      if (!a) return;
+      b.remove();
+      if (a === 'reload') { await loadInto(t, t.ref); setDirty(t, false); }
+    };
+    (t.el.querySelector('.toolbar') || t.el.firstElementChild)?.after(b);
   }
 }
+// Sidebar folders: pick up files added, renamed or deleted by other apps when the window comes back to the front
+let lastFolderRefresh = 0;
+function refreshFoldersQuietly() {
+  if (Date.now() - lastFolderRefresh < 5000) return;
+  lastFolderRefresh = Date.now();
+  for (const f of folders) if (!f.needsPermission && ((native && f.path) || (f.handle && f.files.length < 5000))) refreshFolder(f).catch(() => {});
+}
 setInterval(() => { if (document.visibilityState === 'visible') checkExternal(); }, 4000);
-addEventListener('focus', () => checkExternal());
+addEventListener('focus', () => {
+  for (const t of tabs) if (t.missing === 'searched') t.missing = true; // look for renamed files once more
+  checkExternal();
+  refreshFoldersQuietly();
+});
 
 // ================================================================ command palette (⌘K / Ctrl+K)
 function paletteCommands() {
@@ -185,6 +294,8 @@ function paletteCommands() {
     ['Open files…', () => pickFiles()],
     ['Open folder…', () => pickFolder()],
     ['Open video…', () => pickFiles('media')],
+    ['Combine PDFs and pictures into one PDF…', () => mergeFilesToPdf()],
+    ['Make a PDF from pictures…', () => mergeFilesToPdf({ pictures: true })],
     ['Save', () => saveTab(active)],
     ['Save as…', () => saveTab(active, true)],
     ['Close tab', () => closeTab(active)],
@@ -192,19 +303,19 @@ function paletteCommands() {
     ['Search inside folder files', () => { if (!searchMode) $('#treeMode').click(); $('#app').classList.remove('noside'); $('#treeFilter').focus(); }],
     ['Show or hide sidebar', toggleSide],
     [split ? 'Close side by side' : 'Show two tabs side by side…', () => split ? closeSplit() : $('#btnSplit').click()],
-    ['Compare this tab with…', () => { const o = tabs.filter(t => t !== active && t.view?.text); if (!active?.view?.text || !o.length) return toast('Open two files (text, CSV, JSON or documents) to compare'); pickTab('Compare with', o, t => compareTabs(active, t)); }],
+    ['Compare this tab with…', () => { const o = tabs.filter(t => t !== active && canCompareTab(t)); if (!canCompareTab(active) || !o.length) return toast('Open two files (text, CSV, JSON or documents) to compare'); pickTab('Compare with', o, t => compareTabs(active, t)); }],
     ['Reload from disk', () => active && reloadTab(active)],
+    ['Open a Google Doc or Sheet link…', () => { const u = prompt('Paste a Google Docs or Google Sheets link:'); if (u && !googleLink(u)) toast('That isn\'t a Google Docs or Sheets link'); else if (u) openGoogleLink(u); }],
     ['Theme: light', () => { settings.theme = 'light'; saveSettings(); applyTheme(); }],
     ['Theme: dark', () => { settings.theme = 'dark'; saveSettings(); applyTheme(); }],
     ['Theme: match the system', () => { settings.theme = 'system'; saveSettings(); applyTheme(); }],
     ['Settings…', openSettings],
   ].map(([label, run]) => ({ label, run, hint: 'Command' }));
-  if (VIEWER) {
-    const editing = /^(New |Save|Reload from disk|Theme|Settings)/;
-    cmds.splice(0, cmds.length, ...cmds.filter(c => !editing.test(c.label)),
-      { label: 'Edit in the Docs & Data app', run: () => active && active.kind !== 'home' ? editInApp(active) : openAppHome(), hint: 'Command' },
-      ...['Theme: light', 'Theme: dark', 'Theme: match the system'].map(l => cmds.find(c => c.label === l)).filter(Boolean));
-  } else for (const it of active?.view?.exports?.() || []) if (it !== '-' && !it.disabled) cmds.push({ label: it.label, run: it.action, hint: active.name });
+  if (Host.ext) cmds.push({ label: 'Open in the Docs & Data desktop app', run: () => active && active.kind !== 'home' ? editInApp(active) : openAppHome(), hint: 'Command' });
+  for (const it of active?.view?.exports?.() || []) if (it !== '-' && !it.disabled) cmds.push({ label: it.label, run: it.action, hint: active.name });
+  if (hasHistory(active)) cmds.push({ label: 'Version history of this file…', run: () => versionHistory(active), hint: 'Command' });
+  if (active && recordable(active.ref)) cmds.push({ label: 'Pin or unpin this file on the New tab page', run: () => togglePin(active.ref), hint: 'Command' });
+  for (const r of recentItems || []) cmds.push({ label: r.name, run: () => openRecent(r), hint: r.pinned ? 'Pinned' : 'Recent · ' + timeAgo(r.time) });
   for (const t of tabs) if (t !== active) cmds.push({ label: `Go to ${t.name}`, run: () => activate(t), hint: 'Tab' });
   for (const f of folders) for (const file of f.files.slice(0, 3000)) cmds.push({ label: file.rel, run: () => openRef(file.path ? { name: file.name, path: file.path } : file), hint: f.name });
   return cmds;
@@ -248,9 +359,9 @@ $('#btnPalette').onclick = openPalette;
 // ================================================================ startup
 applyTheme();
 renderTree();
-if (gClientId() && canUploadToGoogle()) loadGoogleScript().catch(() => {});
+if (canUploadToGoogle() && Host.kind === 'browser') loadGoogleScript().catch(() => {});
 (async () => {
-  if (VIEWER) {
+  if (Host.ext) {
     sessionReady = true;
     await extStartup(); // opens whatever the address asks for (?open=file://…, ?url=…), or the home page
     if (!tabs.length) newHomeTab();
@@ -264,3 +375,66 @@ if (gClientId() && canUploadToGoogle()) loadGoogleScript().catch(() => {});
   scheduleSave();
   if (native) nativeCall('ready').catch(() => {}); // desktop apps send files waiting to be opened
 })();
+
+// ================================================================ version history (desktop apps)
+// Every save keeps the previous version in the app's Backups folder (Settings → Keep backups).
+// This lists those copies for the current file: compare one with the open file, open it, or bring it back.
+const hasHistory = tab => !!(native && tab?.ref?.path && kindOf(tab.ref.name));
+async function versionHistory(tab = active) {
+  if (!hasHistory(tab)) return toast('Version history is kept for files saved by the desktop app');
+  let res;
+  try { res = await nativeCall('backups', { path: tab.ref.path }); } catch (e) { return toast(`Couldn't read the backups: ${e.message}`, 5000); }
+  const list = res?.versions || [];
+  const size = n => n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+  const stamp = t => new Date(t).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const day = t => { const d = new Date(t), n = new Date(); const y = new Date(n - 864e5); return d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); };
+  const canCompare = !!tab.view?.text;
+  let html = `<div class="vh"><p class="vh-lead">Earlier versions of <b>${esc(tab.name)}</b>, saved just before each change was written.</p>`;
+  if (!list.length) html += `<div class="vh-empty"><div class="vh-ico">⟲</div><b>No earlier versions yet</b><span>${settings.backups ? 'A copy is kept each time you save over this file.' : 'Turn on “Keep a backup of the previous version” in Settings to start keeping them.'}</span></div>`;
+  else {
+    let lastDay = '';
+    html += '<ol class="vh-list">';
+    list.forEach((v, i) => {
+      const d = day(v.time);
+      if (d !== lastDay) { html += `<li class="vh-day">${esc(d)}</li>`; lastDay = d; }
+      html += `<li class="vh-item" data-i="${i}"><span class="vh-dot"></span><span class="vh-when"><b>${esc(new Date(v.time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }))}</b><small>${esc(timeAgo(v.time))} · ${size(v.size)}${v.exact ? '' : ' · matched by name'}</small></span>
+        <span class="vh-acts">${canCompare ? '<button type="button" data-v="compare">Compare</button>' : ''}<button type="button" data-v="open">Open</button><button type="button" data-v="restore" class="primary">Restore</button></span></li>`;
+    });
+    html += '</ol>';
+  }
+  html += `<p class="vh-foot"><button type="button" class="link" data-v="folder">Show backups folder</button></p></div>`;
+  showInfo('Version history', html);
+  const body = $('#infoBody');
+  const label = v => `${baseName(tab.name)} (${stamp(v.time)})`;
+  const loadCopy = async v => {
+    const t = addTab(kindOf(tab.ref.name), `${label(v)}.${extOf(tab.name)}`, { background: true });
+    await loadInto(t, { name: tab.ref.name, path: v.path });
+    t.ref = null; // saving a copy asks where, never over the backup
+    return t;
+  };
+  body.onclick = async ev => {
+    const b = ev.target.closest('[data-v]');
+    if (!b) return;
+    const what = b.dataset.v;
+    if (what === 'folder') return native.post({ cmd: 'reveal', path: list[0]?.path || res.dir });
+    const v = list[+b.closest('[data-i]').dataset.i];
+    $('#info').close();
+    try {
+      if (what === 'compare') {
+        const t = await loadCopy(v);
+        compareTabs(t, tab);
+        removeTab(t); renderTabs();
+      } else if (what === 'open') activate(await loadCopy(v));
+      else if (what === 'restore') {
+        if (tab.dirty && !confirm(`“${tab.name}” has unsaved changes. Replace them with the version from ${stamp(v.time)}?`)) return;
+        const ref = tab.ref;
+        await loadInto(tab, { name: ref.name, path: v.path });
+        tab.ref = ref;
+        await trackFile(tab);
+        activate(tab);
+        setDirty(tab, true);
+        toast(`Restored the version from ${stamp(v.time)}. Save to keep it, or Reload from disk to undo.`, 5000);
+      }
+    } catch (e) { toast(`Couldn't open that version: ${e.message}`, 5000); }
+  };
+}

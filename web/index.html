@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
 <title>Docs &amp; Data</title>
+<link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <aside id="side">
     <div class="brand">
-      <span class="logo" aria-hidden="true"><i class="k-doc"></i><i class="k-json"></i><i class="k-media"></i><i class="k-csv"></i></span>
-      <b>Docs &amp; Data</b>
+      <img class="logo" src="icon.svg" alt="" aria-hidden="true">
+      <b class="wordmark">Docs <span class="amp">&amp;</span> Data</b>
       <button class="icon" id="btnHideSide" title="Hide sidebar (Ctrl/⌘+\)" aria-label="Hide sidebar">⟨</button>
     </div>
     <div class="side-actions">
@@ -41,7 +42,7 @@
   </section>
 </div>
 
-<div id="dropHint" class="hide"><div>Drop files or folders to open them</div></div>
+<div id="dropHint" class="hide"><div><img src="icon.svg" alt="" width="88" height="88"><b>Drop to open</b><span>Files or whole folders</span></div></div>
 <div id="menu" class="menu hide" role="menu"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -52,10 +53,22 @@
       <select id="setTheme"><option value="system">Match the system</option><option value="light">Light</option><option value="dark">Dark</option></select>
     </label>
     <label class="row"><input type="checkbox" id="setBackups"> Keep a backup of the previous version every time a file is saved</label>
+    <h3>Fonts</h3>
+    <p>Add <code>.ttf</code>, <code>.otf</code>, <code>.woff</code> or <code>.woff2</code> files to use them in documents (font menu → Your fonts). They're kept in this app; Word files save the font name, PDFs include the font. Web fonts in the list load from Google Fonts when picked.</p>
+    <div id="fontList" class="font-list"></div>
+    <button type="button" id="addFonts">Add font files…</button>
+    <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
     <h3>Google Docs &amp; Sheets</h3>
-    <p>Without setup, “Google Sheets / Google Docs” copies your data and opens a blank Google file. Press ⌘V / Ctrl+V there to paste it in.</p>
-    <p>For one-click upload into Google Drive, paste an OAuth client ID (Google Cloud Console → APIs &amp; Services → Credentials → Web application, with this page's address as an authorized origin, and the Drive API enabled). Direct upload works when the app is served over http(s), for example <code>python3 -m http.server</code>.</p>
-    <label>OAuth client ID<input type="text" id="gClientId" placeholder="1234-abc.apps.googleusercontent.com" spellcheck="false"></label>
+    <p><b>Shared files need no setup.</b> If a Doc or Sheet is shared as “Anyone with the link”, just paste its link on the New tab page (or press ⌘K).</p>
+    <p><b>Private files</b> and one-click upload: sign in with each Google account whose files you open. Each file is tried with each account, and the one that worked is remembered.</p>
+    <ul id="gAccountList" class="g-accounts"></ul>
+    <button type="button" id="gAddAccount" class="g-signin">Sign in with Google</button>
+    <details id="gAdvanced">
+      <summary>Advanced: use your own Google client ID</summary>
+      <p>Google asks every app for its own sign-in key (a “client ID”). One-time setup of about 5 minutes:</p>
+      <div id="gSetup"></div>
+      <label>Client ID<input type="text" id="gClientId" placeholder="1234-abc.apps.googleusercontent.com" spellcheck="false" autocomplete="off"></label>
+    </details>
     <div class="row-end">
       <button value="cancel">Cancel</button>
       <button value="save" class="primary">Save</button>
@@ -82,12 +95,19 @@
 
 <script src="zip.js"></script>
 <script src="docx.js"></script>
+<script src="formula.js"></script>
 <script src="xlsx.js"></script>
+<script src="sqlite.js"></script>
 <script src="formats.js"></script>
 <script src="store.js"></script>
 <script src="host.js"></script>
 <script src="core.js"></script>
 <script src="views.js"></script>
+<script src="doctools.js"></script>
+<script src="pdfview.js"></script>
+<script src="pdftools.js"></script>
+<script src="slides.js"></script>
+<script src="archive.js"></script>
 <script src="extras.js"></script>
 </body>
 </html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docs &amp; Data</title>
+<style>
+  :root { --bg: #fff; --ink: #1b2530; --muted: #5d6a77; --line: #d4dae0; --hover: #f3f5f8; --accent: #2b59c3; --warn: #a96500; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1a222c; --ink: #e6eaee; --muted: #98a4b2; --line: #2b3643; --hover: #24303c; --accent: #7aa0f2; --warn: #e0a443; } }
+  body { margin: 0; width: 300px; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  header img { width: 20px; height: 20px; }
+  main { padding: 10px 12px; display: grid; gap: 8px; }
+  .page { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page b { color: var(--ink); }
+  button { font: inherit; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; }
+  button:hover { background: var(--hover); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: default; }
+  .note { font-size: 12px; color: var(--muted); }
+  .warn { font-size: 12px; color: var(--warn); }
+  .warn a, footer a { color: inherit; }
+  footer { border-top: 1px solid var(--line); padding: 8px 12px; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .sub { padding-left: 22px; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<header><img src="icons/icon32.png" alt="">Docs &amp; Data</header>
+<main>
+  <div class="page" id="page"></div>
+  <button class="primary hide" id="open"></button>
+  <button class="hide" id="edit">Open in the desktop app instead</button>
+  <div class="note hide" id="why"></div>
+  <div class="warn hide" id="access"><b>Local files are blocked.</b> Turn on “Allow access to file URLs” for this extension. <a href="#" id="perm">Show setting</a></div>
+  <button id="home">New Docs &amp; Data tab (create a file)</button>
+</main>
+<footer>
+  <label><input type="checkbox" id="folders"> Open local folders (file://) in Docs &amp; Data</label>
+  <label><input type="checkbox" id="downloads"> Open finished downloads in Docs &amp; Data</label>
+  <label class="sub"><input type="checkbox" id="autoOpen"> Automatically, without asking</label>
+  <label><input type="checkbox" id="suggest"> Suggest Docs &amp; Data on local files</label>
+  <div class="hide" id="always">Always open: <span id="alwaysList"></span> · <a href="#" id="alwaysReset">Reset</a></div>
+</footer>
+<script src="pages.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

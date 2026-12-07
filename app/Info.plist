@@ -53,6 +53,27 @@
 			<array><string>org.openxmlformats.wordprocessingml.document</string><string>com.microsoft.word.doc</string><string>public.rtf</string><string>org.oasis-open.opendocument.text</string></array>
 		</dict>
 		<dict>
+			<key>CFBundleTypeName</key><string>PowerPoint Presentation</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array><string>org.openxmlformats.presentationml.presentation</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Archive</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array><string>public.zip-archive</string><string>public.tar-archive</string><string>org.gnu.gnu-zip-archive</string><string>org.gnu.gnu-zip-tar-archive</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>SQLite Database</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>CFBundleTypeExtensions</key>
+			<array><string>sqlite</string><string>sqlite3</string><string>db</string><string>db3</string></array>
+		</dict>
+		<dict>
 			<key>CFBundleTypeName</key><string>Text Document</string>
 			<key>CFBundleTypeRole</key><string>Editor</string>
 			<key>LSHandlerRank</key><string>Alternate</string>

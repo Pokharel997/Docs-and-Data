@@ -1,0 +1,29 @@
+@page { size: 210mm 297mm; }
+.page { width: 210mm; height: 297mm; padding: 20mm 18mm 18mm; }
+.page h2 { font-size: 22pt; margin: 4pt 0 10pt; }
+.page h3 { font-size: 12pt; margin: 12pt 0 4pt; }
+.page h3 .chip { font-size: 7pt; vertical-align: 2pt; margin-right: 4pt; }
+.page p, .page li { color: #34404c; }
+.page ul { padding-left: 14pt; margin: 0 0 .8em; } .page ul li { margin-bottom: 3pt; }
+.top { position: absolute; left: 0; right: 0; top: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; }
+.cover { padding: 0; color: var(--slate-ink); background: radial-gradient(700px 500px at 90% 5%, #3a5068, transparent 60%), linear-gradient(170deg, var(--slate-1), var(--slate-2)); }
+.cover .in { position: absolute; left: 20mm; right: 20mm; top: 26mm; }
+.cover .logo { height: 16mm; margin-left: -4mm; }
+.cover h1 { font-size: 40pt; margin-top: 22mm; line-height: 1.02; }
+.cover h1 em { font-style: normal; color: var(--amp-dark); }
+.cover .sub { margin-top: 7mm; font-size: 13pt; color: #c9d3dd; max-width: 130mm; }
+.cover .shots { position: absolute; left: 20mm; right: -30mm; bottom: 34mm; }
+.cover .shots img { width: 100%; border-radius: 8px; box-shadow: 0 16px 50px rgba(0,0,0,.5); display: block; }
+.cover .meta { position: absolute; left: 20mm; bottom: 16mm; font-size: 9pt; color: #9fb4ca; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+.cover .bar4 { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; }
+.toc { list-style: none; padding: 0; margin: 4pt 0 0; display: grid; gap: 2pt; }
+.toc li { display: flex; gap: 10pt; align-items: baseline; font-size: 10pt; border-bottom: .6pt dotted var(--line); padding-bottom: 4pt; }
+.toc li b { width: 16pt; color: var(--doc); } .toc li span { margin-left: auto; color: var(--muted); }
+.callouts { position: relative; }
+.callouts .pin { position: absolute; width: 16pt; height: 16pt; border-radius: 50%; background: var(--pdf); color: #fff; font-weight: 700; font-size: 8.5pt; display: grid; place-items: center; box-shadow: 0 0 0 2pt #fff; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 12pt; margin-top: 8pt; font-size: 9.3pt; }
+.legend div { display: flex; gap: 6pt; } .legend b.n { flex: none; width: 14pt; height: 14pt; border-radius: 50%; background: var(--pdf); color: #fff; font-size: 7.5pt; display: grid; place-items: center; }
+
+.crop { overflow: hidden; border-radius: 6px; box-shadow: 0 6px 22px rgba(27,37,48,.18), 0 0 0 .5pt rgba(27,37,48,.15); }
+.crop img { display: block; width: 100%; }

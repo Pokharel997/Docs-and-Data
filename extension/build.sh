@@ -7,9 +7,9 @@ cd "$(dirname "$0")"
 rm -rf dist
 mkdir -p dist
 cp ../web/*.html ../web/*.css ../web/*.js ../web/*.svg dist/
-cp manifest.json background.js dist/
+cp manifest.json background.js pages.js popup.html popup.js suggest.js dist/
 cp -R icons dist/
-# ext.js (viewer ↔ desktop app) runs before extras.js, which starts the page
+# ext.js (extension editor ↔ desktop app) runs before extras.js, which starts the page
 python3 - <<'EOF'
 p = 'dist/index.html'
 s = open(p, encoding='utf-8').read()

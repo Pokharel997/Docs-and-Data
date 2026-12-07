@@ -1,0 +1,26 @@
+/* Shared print layout for the pamphlet and guides */
+@page { margin: 0; }
+body { font-size: 10.5pt; line-height: 1.5; color: var(--ink); background: #fff; }
+.page { position: relative; overflow: hidden; page-break-after: always; break-after: page; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+p { margin: 0 0 .7em; }
+.eyebrow { font-size: 8pt; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--doc); }
+.bar4 { display: grid; grid-template-columns: repeat(4, 1fr); height: 5px; }
+.bar4 i:nth-child(1) { background: var(--doc); } .bar4 i:nth-child(2) { background: var(--json); } .bar4 i:nth-child(3) { background: var(--media); } .bar4 i:nth-child(4) { background: var(--csv); }
+.shot { display: block; width: 100%; border-radius: 6px; box-shadow: 0 6px 22px rgba(27,37,48,.18), 0 0 0 .5pt rgba(27,37,48,.15); }
+kbd { font: 600 8.5pt var(--brand); padding: .1em .45em; border-radius: 4px; background: var(--panel-2); border: .6pt solid var(--line); border-bottom-width: 1.4pt; white-space: nowrap; }
+code { font: 8.8pt var(--mono); background: #f0f3f6; padding: .1em .35em; border-radius: 3px; }
+pre { font: 8.6pt/1.5 var(--mono); background: var(--slate-2); color: #e6eaee; padding: 9pt 11pt; border-radius: 6px; margin: 0 0 .8em; white-space: pre-wrap; }
+.tip { border-left: 3pt solid var(--json); background: #fbf5ea; padding: 7pt 10pt; border-radius: 0 6px 6px 0; font-size: 9.5pt; margin: .6em 0 .9em; }
+.tip.blue { border-color: var(--doc); background: #eef3fc; }
+.tip.green { border-color: var(--csv); background: #eaf6f0; }
+.tip.red { border-color: var(--pdf); background: #fdecec; }
+table.t { width: 100%; border-collapse: collapse; font-size: 9.3pt; margin: .3em 0 1em; }
+table.t th { text-align: left; font-weight: 700; padding: 5pt 7pt; background: var(--panel-2); border-bottom: 1pt solid var(--line); }
+table.t td { padding: 5pt 7pt; border-bottom: .6pt solid #e3e8ed; vertical-align: top; }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1em; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 .7em 26pt; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -1pt; width: 17pt; height: 17pt; border-radius: 5pt; background: var(--accent, var(--doc)); color: #fff; font-weight: 700; font-size: 9pt; display: grid; place-items: center; }
+.foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--muted); }
+.foot img { height: 14pt; }

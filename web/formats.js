@@ -376,6 +376,28 @@ const Formats = (() => {
     return multi ? nodes : nodes[0];
   }
 
+  // ------------------------------------------------------------ key search anywhere in a JSON value.
+  // Exact key matches give the list of their values (like ..key); otherwise keys containing the word (any case) give { path: value }.
+  function findKey(data, word, limit = 20000) {
+    const values = [], byPath = {}, lw = word.toLowerCase();
+    let count = 0;
+    const walk = (x, path) => {
+      if (!x || typeof x !== 'object' || count >= limit) return;
+      const arr = Array.isArray(x);
+      for (const k of arr ? x.keys() : Object.keys(x)) {
+        if (count >= limit) return;
+        const p = arr ? `${path}[${k}]` : /^[A-Za-z_$][\w$]*$/.test(k) ? `${path}${path ? '.' : ''}${k}` : `${path}[${JSON.stringify(k)}]`;
+        if (!arr) {
+          if (k === word) values.push(x[k]);
+          else if (k.toLowerCase().includes(lw)) { byPath[p] = x[k]; count++; }
+        }
+        walk(x[k], p);
+      }
+    };
+    walk(data, '');
+    return { exact: values.length > 0, values, byPath, count };
+  }
+
   // ------------------------------------------------------------ line diff (Myers). Returns [['=',a,b] | ['-',a,null] | ['+',null,b]]
   function diff(a, b) {
     let pre = 0;
@@ -415,5 +437,5 @@ const Formats = (() => {
     return [...a.slice(0, pre).map(l => ['=', l, l]), ...ops, ...a.slice(a.length - suf).map(l => ['=', l, l])];
   }
 
-  return { mdToHtml, htmlToMd, parseYAML, toYAML, xmlToJSON, srtToVtt, query, diff };
+  return { mdToHtml, htmlToMd, parseYAML, toYAML, xmlToJSON, srtToVtt, query, findKey, diff };
 })();

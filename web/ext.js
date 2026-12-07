@@ -1,10 +1,14 @@
 'use strict';
-// Browser-extension side of the viewer (only loaded in the extension build, see extension/build.sh).
-// The extension opens and shows files; changing them is the desktop app's job:
+// Browser-extension side of the editor (only loaded in the extension build, see extension/build.sh).
+// The extension creates, opens, edits and saves files right in the browser:
+//   • files picked with Open files / Open folder → saved straight back (File System Access API)
+//   • a local file (file://…)                    → saved in place through the desktop app's helper
+//                                                   (com.datadocs.host); without it, the save dialog asks where
+//   • new files, web files                       → the save dialog asks where
+// "Open in app" still hands a file to the desktop app:
 //   • a local file (file://…)       → the app opens that same file and saves into it
 //   • anything else (web, picked)   → a copy is saved to ~/Documents/Docs & Data/ and opened in the app
-// It talks to the app through the native messaging helper (com.datadocs.host), and falls back to a
-// datadocs:// link when the helper isn't installed.
+// Without the helper it falls back to a datadocs:// link.
 
 const HOST_NAME = 'com.datadocs.host';
 let appLink = null; // null = unknown, true = desktop app reachable, false = not installed
@@ -26,6 +30,20 @@ async function checkApp() {
   return appLink;
 }
 
+// in-place save of a local file (the helper only overwrites files that already exist)
+async function extWrite(path, blob) {
+  if (appLink === false) throw new Error('the desktop app isn\u2019t installed');
+  try {
+    const res = await hostSend({ cmd: 'write', path, data: await blobToBase64(blob), backup: !!settings.backups });
+    appLink = true;
+    return res;
+  } catch (e) {
+    if (/native messaging host not found|specified native messaging host|forbidden/i.test(e.message)) appLink = false;
+    if (/Unknown command/i.test(e.message)) throw new Error('update the desktop app to save local files in place');
+    throw appLink === false ? new Error('the desktop app isn\u2019t installed') : e;
+  }
+}
+
 const pathOfURL = url => url?.startsWith('file://') ? decodeURIComponent(new URL(url).pathname) : null;
 const fileURLOf = path => 'file://' + path.split('/').map(encodeURIComponent).join('/');
 const datadocsLink = paths => 'datadocs://open' + (paths.length ? '?' + paths.map(p => 'path=' + encodeURIComponent(p)).join('&') : '');
@@ -44,9 +62,15 @@ function openAppHome() {
 }
 
 async function editInApp(tab) {
-  const ref = tab?.ref;
-  if (!ref) return toast('Open a file first');
-  const path = pathOfURL(ref.url);
+  if (!tab || tab.kind === 'home') return openAppHome();
+  const ref = tab.ref;
+  const path = !ref?.handle && pathOfURL(ref?.url);
+  if (tab.dirty && path) {
+    // the app opens the file on disk, so save the browser's changes first
+    if (!confirm(`Save your changes to “${tab.name}” before opening it in the desktop app?`)) return;
+    await saveTab(tab);
+    if (tab.dirty) return;
+  }
   try {
     if (path) {
       // the app edits the file itself
@@ -57,11 +81,16 @@ async function editInApp(tab) {
       openLink(datadocsLink([path]));
       return toast(`Opening ${ref.name} in Docs & Data… If nothing happens, install the desktop app.`, 6000);
     }
-    // no local file to edit: keep a copy on disk first
-    const blob = await getFile(ref);
+    // no local file to edit: keep a copy on disk first (with the changes made here)
+    let name = ref?.name || tab.name, blob;
+    if (tab.dirty || !ref) {
+      const out = await tab.view.serialize();
+      name = out.name;
+      blob = out.data instanceof Blob ? out.data : new Blob([out.data], { type: out.mime });
+    } else blob = await getFile(ref);
     if (appLink !== false) {
       try {
-        const res = await hostSend({ cmd: 'save', name: ref.name, data: await blobToBase64(blob) });
+        const res = await hostSend({ cmd: 'save', name, data: await blobToBase64(blob) });
         return toast(`Saved a copy to ${res.path} and opened it in Docs & Data`, 6000);
       } catch (e) {
         if (/too large|exceeds/i.test(e.message)) throw e;
@@ -69,7 +98,7 @@ async function editInApp(tab) {
       }
     }
     // without the helper: download into Downloads/Docs & Data, then hand the file to the app
-    const saved = await downloadCopy(blob, ref.name);
+    const saved = await downloadCopy(blob, name);
     openLink(datadocsLink([saved]));
     toast(`Saved a copy to ${saved}. Opening it in Docs & Data…`, 6000);
   } catch (e) {
@@ -108,47 +137,52 @@ function fileAccessAllowed() {
 function renderAppStatus(el) {
   el.classList.toggle('ok', appLink === true);
   el.innerHTML = appLink === true
-    ? '<i class="led"></i><span><b>Desktop app connected.</b> “Edit in app” opens files there for changes and saving.</span><button data-a="app">Open app</button>'
+    ? '<i class="led"></i><span><b>Desktop app connected.</b> Local files (file://…) save in place. “Open in app” moves a file to the desktop app.</span><button data-a="app">Open app</button>'
     : appLink === false
-      ? '<i class="led"></i><span><b>Desktop app not found.</b> Viewing works. To edit, install Docs & Data and open it once.</span><button data-a="app">Try to open</button>'
+      ? '<i class="led"></i><span><b>Desktop app not found.</b> Editing works here; local files (file://…) are saved through the save dialog. Install Docs & Data and open it once to save them in place.</span><button data-a="app">Try to open</button>'
       : '<i class="led"></i><span>Looking for the desktop app…</span>';
 }
 
-// ---------------------------------------------------------------- the New tab page of the extension
-function viewerHome(tab) {
-  const recent = getExtRecent();
-  tab.el.innerHTML = `<div class="body"><div class="home">
-    <h1>Docs &amp; Data</h1>
-    <p>View spreadsheets, documents, JSON, text, PDFs and videos in tabs. Click a local file or folder link (file://…), drop files here, or open them below. Press ${MOD}K for every command.</p>
+// ---------------------------------------------------------------- extension parts of the New tab page
+// The page itself (Create tiles, Open files/folder, Google import) comes from newHomeTab in core.js.
+function extHomeExtras(tab) {
+  const home = tab.el.querySelector('.home');
+  const hero = home.querySelector('.hero');
+  hero.insertAdjacentHTML('afterend', `
     <div class="app-status"></div>
-    <div class="file-access hide app-status"><i class="led"></i><span><b>Local files and folders are blocked.</b> Turn on “Allow access to file URLs” for this extension.</span><button data-a="perm">Show setting</button></div>
-    <h2>Open</h2>
-    <div class="open-row">
-      <button data-a="files">Open files…</button>
-      <button data-a="folder">Open folder…</button>
-      <button data-a="video">Open video…</button>
-    </div>
-    <form class="url-row" data-a="url">
-      <input type="url" placeholder="Paste a link to a file (.csv .xlsx .docx .json…) or a video (YouTube, Vimeo, .mp4)" aria-label="File or video link" required>
+    <div class="file-access hide app-status"><i class="led"></i><span><b>Local files and folders are blocked.</b> Turn on “Allow access to file URLs” for this extension.</span><button data-x="perm">Show setting</button></div>
+    <h2>Open a link</h2>
+    <form class="url-row" data-x="url">
+      <i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></i>
+      <input type="url" placeholder="Paste a link to a file (.csv .xlsx .docx .json…), file:///… path, or video" aria-label="File or video link" required>
       <button class="primary">Open</button>
-    </form>
-    ${recent.length ? `<h2>Recent</h2><ul class="recent">${recent.map((r, i) => `<li><button data-recent="${i}" class="k-${kindOf(r.name) || 'text'}"><span class="dot"></span><span>${esc(r.name)}</span><span class="pth">${esc(pathOfURL(r.url) || r.url)}</span></button></li>`).join('')}</ul>` : ''}
-    <div class="drop-note">Viewing only. Editing and saving happen in the Docs &amp; Data desktop app (macOS, Linux, Windows).</div>
-  </div></div>`;
-  renderAppStatus(tab.el.querySelector('.app-status'));
-  fileAccessAllowed().then(ok => tab.el.querySelector('.file-access').classList.toggle('hide', ok));
+    </form>`);
+  const recent = getExtRecent();
+  const note = home.querySelector('.drop-note');
+  if (recent.length) note.insertAdjacentHTML('beforebegin', recentList(recent, r => pathOfURL(r.url) || r.url).replace(/data-recent=/g, 'data-xrecent='));
+  note.insertAdjacentHTML('beforeend', '<br>Edits save back into files opened here. Local files from file:// links save in place when the desktop app is installed.');
+  renderAppStatus(home.querySelector('.app-status'));
+  fileAccessAllowed().then(ok => home.querySelector('.file-access').classList.toggle('hide', ok));
   tab.el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.a === 'files') pickFiles();
-    else if (b.dataset.a === 'folder') pickFolder();
-    else if (b.dataset.a === 'video') pickFiles('media');
-    else if (b.dataset.a === 'app') openAppHome();
-    else if (b.dataset.a === 'perm') chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
-    else if (b.dataset.recent != null) openAddress(recent[+b.dataset.recent].url);
+    if (b.dataset.a === 'app') openAppHome();
+    else if (b.dataset.x === 'perm') chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
+    else if (b.dataset.xrecent != null) openAddress(recent[+b.dataset.xrecent].url);
   });
-  tab.el.querySelector('[data-a=url]').addEventListener('submit', e => { e.preventDefault(); openAddress(e.target.querySelector('input').value.trim()); });
-  tab.view = { onShow: () => {} };
+  home.querySelector('[data-x=url]').addEventListener('submit', e => { e.preventDefault(); openAddress(e.target.querySelector('input').value.trim()); });
+}
+
+// "Open in app" next to Save in every editor toolbar
+function addAppButton(tab) {
+  const save = tab.el.querySelector('[data-a=save]');
+  if (!save || tab.el.querySelector('[data-a=inapp]')) return;
+  const b = document.createElement('button');
+  b.dataset.a = 'inapp';
+  b.textContent = 'Open in app';
+  b.title = 'Continue with this file in the Docs & Data desktop app';
+  b.addEventListener('click', () => editInApp(tab));
+  save.before(b);
 }
 
 // ---------------------------------------------------------------- opening addresses
@@ -158,6 +192,7 @@ async function openAddress(url) {
   if (!url) return;
   if (url.startsWith('file://')) return url.endsWith('/') ? openFileFolder(url) : openFileURL(url);
   if (!/^https?:\/\//i.test(url)) return toast('Enter a full link starting with https:// or file://');
+  if (googleLink(url)) return openGoogleLink(url); // Google allows these downloads without a site permission
   const name = nameOfURL(url.split(/[?#]/)[0]);
   const kind = kindOf(name);
   if (embedURL(url)) return openVideoURL(url);
@@ -183,6 +218,25 @@ function askSitePermission(url, name, origin) {
     if (!await chrome.permissions.request({ origins: [origin] })) return toast('Permission was not given');
     closeTab(tab);
     openAddress(url);
+  };
+}
+
+// A private Google Doc/Sheet: with access to docs.google.com and googleusercontent.com the extension can download
+// it as the Google account signed in to Chrome. Asked from a button, as Chrome only asks after a click.
+function askGoogleAccess(text, g) {
+  const what = GOOGLE_EXPORT[g.kind].what;
+  const tab = addTab(g.kind === 'sheet' ? 'csv' : 'doc', what, { key: 'perm:' + googleExportURL(g) });
+  tab.el.innerHTML = `<div class="body"><div class="home">
+    <h1>Private ${esc(what)}</h1>
+    <p>To open private Google files with the Google account you're signed in to in Chrome, Docs &amp; Data needs access to <b>docs.google.com</b> and <b>googleusercontent.com</b> (where Google sends the download).</p>
+    <p>If Chrome's extension settings say “Site access: On click”, change it to “On all sites” or allow these sites.</p>
+    <div class="open-row"><button class="primary" data-a="allow">Allow and open</button></div>
+  </div></div>`;
+  tab.view = { onShow: () => {} };
+  tab.el.querySelector('[data-a=allow]').onclick = async () => {
+    if (!await chrome.permissions.request({ origins: GOOGLE_ORIGINS }).catch(() => false)) return toast('Permission was not given');
+    closeTab(tab);
+    openGoogleLink(text);
   };
 }
 
@@ -221,9 +275,26 @@ async function openFileFolder(url) {
 }
 
 // Runs once when the page opens: index.html?open=file:///…  (folder if it ends with /), ?url=https://…
+// If another Docs & Data tab already holds the opened files, they go there and this tab goes away
+// (back to the page it came from, or closed), so files open as tabs in one Docs & Data tab.
 async function extStartup() {
   checkApp();
   const q = new URLSearchParams(location.search);
-  for (const url of q.getAll('open')) await openAddress(url);
-  for (const url of q.getAll('url')) await openAddress(url);
+  const urls = [...q.getAll('open'), ...q.getAll('url')];
+  if (!urls.length) return;
+  const r = await chrome.runtime.sendMessage({ cmd: 'dd-claim', urls }).catch(() => null);
+  if (r?.handed) {
+    if (history.length > 1) return history.back();
+    return chrome.tabs.getCurrent(t => t && chrome.tabs.remove(t.id));
+  }
+  for (const url of urls) await openAddress(url);
 }
+
+// files sent here by the extension (this is the main Docs & Data tab)
+let myTabId = null;
+chrome.tabs.getCurrent(t => { myTabId = t?.id ?? null; });
+chrome.runtime.onMessage.addListener((m, _sender, reply) => {
+  if (m?.cmd !== 'dd-open' || m.tab !== myTabId) return;
+  reply(true);
+  (async () => { for (const url of m.urls) await openAddress(url); })().catch(e => toast(e.message, 7000));
+});

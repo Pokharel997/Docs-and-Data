@@ -122,7 +122,16 @@ async fn native(app: AppHandle, msg: Value) -> Result<Value, String> {
             files::write_atomic(&target, &data)?;
             Ok(file_ref(&target))
         }
+        "backups" => {
+            let dir = backups_dir(&app);
+            Ok(tauri::async_runtime::spawn_blocking(move || files::versions(&path, &dir)).await.map_err(files::err)?)
+        }
         "stat" => files::stat(&path).ok_or_else(|| "File not found".to_string()),
+        "locate" => {
+            let n = |k: &str| msg[k].as_u64().unwrap_or(0);
+            let (ino, size, mtime) = (n("ino"), msg["size"].as_u64().unwrap_or(u64::MAX), msg["mtime"].as_u64().unwrap_or(u64::MAX));
+            Ok(tauri::async_runtime::spawn_blocking(move || files::locate(&path, ino, size, mtime)).await.map_err(files::err)?)
+        }
         "create" => {
             if path.exists() { return Err(format!("{} already exists", path.display())); }
             std::fs::write(&path, B64.decode(s("content")).unwrap_or_default()).map_err(files::err)?;

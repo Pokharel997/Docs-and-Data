@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="brand.css">
+<style>
+  body { width: 1600px; height: 900px; overflow: hidden; position: relative; }
+  .bg { position: absolute; inset: 0; background: linear-gradient(115deg, var(--slate-1) 0%, var(--slate-2) 55%, #0f151b 100%); }
+  .grid { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.06) 1.2px, transparent 1.2px); background-size: 28px 28px; }
+  .head { position: absolute; left: 0; right: 0; top: 64px; text-align: center; color: var(--slate-ink); }
+  .head img { height: 58px; }
+  h1 { margin: 18px 0 0; font-size: 54px; font-weight: 700; letter-spacing: -.02em; }
+  h1 em { font-style: normal; color: var(--amp-dark); }
+  .sub { margin-top: 12px; font-size: 21px; color: #c9d3dd; }
+  .lab { position: absolute; font-size: 14px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #9fb4ca; }
+  .desk { position: absolute; left: 90px; top: 330px; width: 760px; }
+  .brw { position: absolute; left: 760px; top: 380px; width: 760px; }
+  .hand { position: absolute; left: 690px; top: 300px; padding: 10px 20px; border-radius: 999px; background: var(--doc); color: #fff; font-weight: 700; font-size: 17px; box-shadow: 0 10px 30px rgba(43,89,195,.5); z-index: 5; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 10px; font-size: 16px; }
+  .bar4 { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .bar4 i:nth-child(1) { background: var(--doc); } .bar4 i:nth-child(2) { background: var(--json); } .bar4 i:nth-child(3) { background: var(--media); } .bar4 i:nth-child(4) { background: var(--csv); }
+</style></head><body>
+<div class="bg"></div><div class="grid"></div>
+<div class="head">
+  <img src="../assets/logo-horizontal-dark.svg" alt="Docs & Data">
+  <h1>On your desktop <em>and</em> in your browser.</h1>
+  <div class="sub">One editor for spreadsheets, documents, PDFs and data. Start in the browser, finish in the app.</div>
+</div>
+<div class="lab" style="left:92px;top:296px">Desktop app · macOS, Linux, Windows</div>
+<div class="lab" style="left:1000px;top:346px;text-align:right;width:520px">Browser extension · Chrome, Edge, Brave</div>
+<div class="win desk"><div class="bar"><b></b><b></b><b></b><span>Agreement v1.txt ↔ Agreement v2.txt</span></div><img src="../assets/compare-light.png"></div>
+<div class="hand">Open in app ⇄</div>
+<div class="browser brw">
+  <div class="strip"><div class="dots"><b></b><b></b><b></b></div><div class="btab on"><img src="../assets/app-icon.svg" width="16">Budget 2026.csv</div><div class="btab">Inbox</div></div>
+  <div class="addr"><span class="nav">‹ › ↻</span><div class="url"><b>Docs &amp; Data</b>&nbsp;&nbsp;Budget 2026.csv</div><div class="ext"><img src="../assets/app-icon.svg" width="20"></div></div>
+  <img src="../assets/sheet-dark.png">
+</div>
+<div class="foot"><span class="chip csv">SPREADSHEETS</span><span class="chip doc">DOCUMENTS</span><span class="chip pdf">PDF</span><span class="chip json">JSON</span><span class="chip slides">SLIDES</span><span class="chip media">MEDIA</span></div>
+<div class="bar4"><i></i><i></i><i></i><i></i></div>
+</body></html>

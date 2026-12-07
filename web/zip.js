@@ -1,5 +1,5 @@
 // Minimal ZIP reader (stored + deflate, via DecompressionStream) and writer (stored only).
-// Enough for .docx files; no dependencies.
+// Enough for .docx/.xlsx/.pptx and for browsing .zip archives; no dependencies.
 const Zip = (() => {
   const CRC = (() => {
     const t = new Uint32Array(256);
@@ -34,22 +34,29 @@ const Zip = (() => {
     const dec = new TextDecoder();
     for (let n = 0; n < count; n++) {
       if (dv.getUint32(p, true) !== 0x02014b50) break;
-      const method = dv.getUint16(p + 10, true);
-      const size = dv.getUint32(p + 20, true);
+      const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
+      const time = dv.getUint16(p + 12, true), date = dv.getUint16(p + 14, true);
+      const size = dv.getUint32(p + 20, true), full = dv.getUint32(p + 24, true);
       const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true);
       const local = dv.getUint32(p + 42, true);
       const name = dec.decode(u8.subarray(p + 46, p + 46 + nameLen));
       const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
-      entries.set(name, { method, data: u8.subarray(start, start + size) });
+      entries.set(name, {
+        method, data: u8.subarray(start, start + size), size: full, encrypted: !!(flags & 1),
+        mtime: new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2).getTime(),
+      });
       p += 46 + nameLen + extraLen + commentLen;
     }
     const bytes = async name => {
       const e = entries.get(name);
       if (!e) return null;
+      if (e.encrypted) throw new Error(`${name} is password-protected`);
+      if (e.method !== 0 && e.method !== 8) throw new Error(`${name} uses a compression method this app can't read`);
       return e.method === 0 ? e.data : inflate(e.data);
     };
     return {
       names: [...entries.keys()],
+      entries: [...entries].map(([name, e]) => ({ name, size: e.size, mtime: e.mtime, encrypted: e.encrypted })),
       has: name => entries.has(name),
       bytes,
       text: async name => { const b = await bytes(name); return b && new TextDecoder().decode(b); },
