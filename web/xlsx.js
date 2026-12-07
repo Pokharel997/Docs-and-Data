@@ -1,5 +1,6 @@
 'use strict';
-// Excel .xlsx ⇄ sheets of text cells ({ name, rows: string[][] }). Values only: formulas keep their last computed result.
+// Excel .xlsx ⇄ sheets of text cells ({ name, rows: string[][], cached }). Formulas come in as "=…" text (shared formulas
+// expanded) with Excel's last result kept in `cached`; on the way out they're written with the result worked out here.
 const Xlsx = (() => {
   const xesc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
@@ -19,7 +20,7 @@ const Xlsx = (() => {
   }
   const cleanNumber = v => { const n = Number(v); return isNaN(n) ? v : String(Number.isInteger(n) ? n : +n.toPrecision(15)); };
 
-  async function read(buffer) {
+  async function read(buffer, { formulas = false } = {}) {
     const zip = await Zip.read(buffer);
     const xml = async p => { const t = await zip.text(p); return t ? new DOMParser().parseFromString(t, 'application/xml') : null; };
     const wb = await xml('xl/workbook.xml');
@@ -44,7 +45,7 @@ const Xlsx = (() => {
       let target = rels[rid] || '';
       target = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
       const doc = await xml(target);
-      const rows = [];
+      const rows = [], cached = new Map(), sharedF = {};
       for (const row of tags(doc, 'row')) {
         const ri = (+row.getAttribute('r') || rows.length + 1) - 1;
         const out = rows[ri] = rows[ri] || [];
@@ -54,25 +55,39 @@ const Xlsx = (() => {
           if (ref) ci = colIndex(ref);
           const t = c.getAttribute('t'), v = tags(c, 'v')[0]?.textContent ?? '';
           let val;
+          const fEl = tags(c, 'f')[0];
+          let formula = null;
+          if (fEl && formulas) {
+            const si = fEl.getAttribute('si'), text = fEl.textContent;
+            if (fEl.getAttribute('t') === 'shared' && si != null) {
+              if (text) sharedF[si] = { f: '=' + text, r: ri, c: ci };
+              else if (sharedF[si]) formula = Formula.shift(sharedF[si].f, ri - sharedF[si].r, ci - sharedF[si].c);
+            }
+            if (text && fEl.getAttribute('t') !== 'dataTable') formula = '=' + text;
+            if (formula) formula = formula.replace(/_xl(fn|ws)\./g, '');
+          }
           if (t === 's') val = shared[+v] ?? '';
           else if (t === 'inlineStr') val = tags(c, 't').map(x => x.textContent).join('');
           else if (t === 'b') val = v === '1' ? 'TRUE' : 'FALSE';
           else if (t === 'str' || t === 'e' || t === 'd') val = v;
           else if (v === '') { const f = tags(c, 'f')[0]?.textContent; val = f ? '=' + f : ''; } // formula never calculated: show it
           else val = dateStyle[+(c.getAttribute('s') || 0)] ? serialToISO(+v, date1904) : cleanNumber(v);
+          if (formula) { cached.set(ri + ':' + ci, { f: formula, v: val }); val = formula; }
           out[ci++] = val;
         }
       }
       const width = Math.max(0, ...rows.map(r => r ? r.length : 0));
       const grid = Array.from({ length: rows.length }, (_, i) => Array.from({ length: width }, (_, j) => rows[i]?.[j] ?? ''));
       while (grid.length && grid.at(-1).every(v => v === '')) grid.pop();
-      sheets.push({ name: s.getAttribute('name') || `Sheet${sheets.length + 1}`, rows: grid });
+      sheets.push({ name: s.getAttribute('name') || `Sheet${sheets.length + 1}`, rows: grid, cached });
     }
     return sheets;
   }
 
-  // sheets: [{ name, headers, rows }] → Blob
-  function write(sheets) {
+  // functions Excel stores with a prefix
+  const XLFN = /\b(XLOOKUP|IFS|SWITCH|CONCAT|TEXTJOIN|MAXIFS|MINIFS|IFNA|DAYS|STDEV\.S|STDEV\.P|VAR\.S|VAR\.P|XOR)\(/gi;
+  // sheets: [{ name, headers, rows }] → Blob. valueOf(sheet, r, c) gives a formula's result (r = 0 is the header row).
+  function write(sheets, valueOf = null) {
     const used = new Set();
     const safeName = (n, i) => {
       let s = String(n || `Sheet${i + 1}`).replace(/[[\]:*?/\\]/g, ' ').slice(0, 31).trim() || `Sheet${i + 1}`;
@@ -82,10 +97,18 @@ const Xlsx = (() => {
       return s;
     };
     const isNum = v => /^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(v);
-    const cell = (v, r, c, bold) => {
+    const cell = (v, r, c, bold, si) => {
       v = v == null ? '' : String(v);
       if (v === '') return '';
       const ref = colName(c) + (r + 1);
+      if (!bold && v.length > 1 && v[0] === '=') {
+        const f = `<f>${xesc(v.slice(1).replace(XLFN, m => '_xlfn.' + m))}</f>`;
+        const res = valueOf ? valueOf(si, r, c) : null;
+        if (typeof res === 'number' && isFinite(res)) return `<c r="${ref}">${f}<v>${res}</v></c>`;
+        if (typeof res === 'boolean') return `<c r="${ref}" t="b">${f}<v>${+res}</v></c>`;
+        if (res instanceof Formula.FErr) return `<c r="${ref}" t="e">${f}<v>${xesc(res.code === '#CYCLE!' ? '#REF!' : res.code)}</v></c>`;
+        return `<c r="${ref}" t="str">${f}<v>${xesc(res == null ? '' : Formula.show(res))}</v></c>`;
+      }
       if (!bold && isNum(v)) return `<c r="${ref}"><v>${v}</v></c>`;
       return `<c r="${ref}" t="inlineStr"${bold ? ' s="1"' : ''}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
     };
@@ -98,7 +121,7 @@ const Xlsx = (() => {
         const w = Math.min(60, Math.max(8, ...all.slice(0, 500).map(r => String(r[c] ?? '').length + 2)));
         return `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`;
       }).join('');
-      const data = all.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => cell(v, ri, ci, ri === 0)).join('')}</row>`).join('');
+      const data = all.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => cell(v, ri, ci, ri === 0, i)).join('')}</row>`).join('');
       files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${i === 0 ? ' tabSelected="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${data}</sheetData></worksheet>` });
     });
@@ -108,7 +131,7 @@ const Xlsx = (() => {
       { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
       { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${names.map((n, i) => `<sheet name="${xesc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${names.map((n, i) => `<sheet name="${xesc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
       { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
       { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

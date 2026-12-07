@@ -3,7 +3,8 @@
 //   mac       – the macOS app (WKWebView, messages via webkit.messageHandlers)       → full editor, saves to disk
 //   linux     – the Linux/Windows app (Tauri, messages via invoke('native'))         → full editor, saves to disk
 //   browser   – a normal web page (File System Access API / downloads)               → full editor
-//   extension – the browser extension (new tab page, file:// links)                  → viewer; editing hands off to the desktop app
+//   extension – the browser extension (new tab page, file:// links)                  → full editor; saves local files through the
+//               desktop app's helper or the browser's save dialog, and can still hand files to the desktop app
 const Host = (() => {
   const mac = window.webkit?.messageHandlers?.native;
   const tauri = window.__TAURI__?.core;
@@ -36,7 +37,8 @@ const Host = (() => {
 
   return {
     kind, desktop,
-    viewer: kind === 'extension',
+    viewer: false, // every host edits; kept so a read-only build stays possible
+    ext: kind === 'extension',
     call, post,
     // URL the web view can play/show for a file on disk
     mediaURL: path => tauri ? tauri.convertFileSrc(path) : 'file://' + path.split('/').map(encodeURIComponent).join('/'),

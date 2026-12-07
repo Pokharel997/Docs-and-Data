@@ -19,6 +19,12 @@ const Docx = (() => {
   });
   const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', webp: 'image/webp', tif: 'image/tiff', tiff: 'image/tiff' };
 
+  // background fill of a paragraph, cell or run (<w:shd w:fill="1F4E79">); white/auto count as none
+  const shade = pr => {
+    const f = attr(kid(pr, 'shd'), 'fill');
+    return f && /^[0-9a-f]{6}$/i.test(f) && !/^ffffff$/i.test(f) ? f : null;
+  };
+
   function blockForStyle(name) {
     const h = /^heading\s*(\d)/i.exec(name || '');
     if (h) return 'h' + Math.min(+h[1], 6);
@@ -88,7 +94,7 @@ const Docx = (() => {
         switch (c.localName) {
           case 't': html += esc(c.textContent); break;
           case 'tab': html += '&emsp;'; break;
-          case 'br': case 'cr': html += attr(c, 'type') === 'page' ? '' : '<br>'; break;
+          case 'br': case 'cr': html += attr(c, 'type') === 'page' ? '\u000c' : '<br>'; break;
           case 'noBreakHyphen': html += '-'; break;
           case 'drawing': {
             const blip = c.getElementsByTagNameNS(A, 'blip')[0];
@@ -112,6 +118,15 @@ const Docx = (() => {
       if (va === 'subscript') html = `<sub>${html}</sub>`;
       const color = attr(kid(pr, 'color'), 'val');
       if (color && /^[0-9a-f]{6}$/i.test(color) && !/^000000$/.test(color)) html = `<span style="color:#${color}">${html}</span>`;
+      const css = [];
+      const font = attr(kid(pr, 'rFonts'), 'ascii') || attr(kid(pr, 'rFonts'), 'hAnsi');
+      if (font && !/^(Calibri|Aptos|Times New Roman)$/.test(font)) css.push(`font-family:&quot;${esc(font)}&quot;`);
+      const sz = +attr(kid(pr, 'sz'), 'val');
+      if (sz && sz !== 22 && sz !== 24) css.push(`font-size:${sz / 2}pt`);
+      const HL = { yellow: 'fff3a3', green: 'd3f9d8', cyan: 'c5f6fa', magenta: 'f3d9fa', blue: 'd0ebff', red: 'ffc9c9', lightGray: 'f1f3f5', darkYellow: 'ffd8a8' };
+      const hl = HL[attr(kid(pr, 'highlight'), 'val')] || shade(pr);
+      if (hl) css.push(`background-color:#${hl}`);
+      if (css.length) html = `<span style="${css.join(';')}">${html}</span>`;
       return html;
     }
 
@@ -134,10 +149,11 @@ const Docx = (() => {
       return html;
     }
 
-    function cell(tc) {
+    function cell(tc, th) {
       const pr = kid(tc, 'tcPr');
       const span = +attr(kid(pr, 'gridSpan'), 'val') || 1;
-      return `<td${span > 1 ? ` colspan="${span}"` : ''}>${blocks(tc)}</td>`;
+      const tag = th ? 'th' : 'td', bg = shade(pr);
+      return `<${tag}${span > 1 ? ` colspan="${span}"` : ''}${bg ? ` style="background-color:#${bg}"` : ''}>${blocks(tc)}</${tag}>`;
     }
 
     function blocks(container) {
@@ -160,14 +176,25 @@ const Docx = (() => {
             if (stack.at(-1)?.level === level && stack.at(-1).tag !== lt) out.push(`</li></${stack.pop().tag}>`);
             if (stack.at(-1)?.level === level) out.push('</li><li>');
             else { out.push(`<${lt}><li>`); stack.push({ tag: lt, level }); }
-            out.push(tag === 'p' ? inner : `<${tag}>${inner}</${tag}>`);
+            out.push((tag === 'p' ? inner : `<${tag}>${inner}</${tag}>`).replace(/\u000c/g, ''));
             continue;
           }
           closeTo(-1);
-          out.push(`<${tag}${align ? ` style="text-align:${align}"` : ''}>${inner || '<br>'}</${tag}>`);
+          if (flag(kid(pPr, 'pageBreakBefore')) && out.length) out.push('<hr class="dd-pagebreak">');
+          if (inner.includes('\u000c')) { // page break: kept as a print page break
+            out.push('<hr class="dd-pagebreak">');
+            inner = inner.replace(/\u000c/g, '');
+            if (!inner.replace(/<[^>]+>/g, '').trim() && !/<img/.test(inner)) continue;
+          }
+          const bg = shade(pPr); // shaded paragraphs (e.g. white text on a navy banner) need their fill to be readable
+          const css = (align ? `text-align:${align};` : '') + (bg ? `background-color:#${bg};padding:2px 6px` : '');
+          out.push(`<${tag}${css ? ` style="${css}"` : ''}>${inner || '<br>'}</${tag}>`);
         } else if (el.localName === 'tbl') {
           closeTo(-1);
-          out.push('<table>' + kids(el, 'tr').map(tr => '<tr>' + kids(tr, 'tc').map(cell).join('') + '</tr>').join('') + '</table>');
+          const trs = kids(el, 'tr'), isHead = tr => !!kid(kid(tr, 'trPr'), 'tblHeader');
+          const head = trs.filter(isHead), bodyRows = trs.filter(tr => !isHead(tr));
+          const row = (tr, th) => '<tr>' + kids(tr, 'tc').map(tc => cell(tc, th)).join('') + '</tr>';
+          out.push('<table>' + (head.length ? `<thead>${head.map(tr => row(tr, true)).join('')}</thead>` : '') + `<tbody>${bodyRows.map(tr => row(tr, false)).join('')}</tbody></table>`);
         } else if (el.localName === 'sdt') {
           closeTo(-1);
           out.push(blocks(kid(el, 'sdtContent')));
@@ -206,6 +233,7 @@ const Docx = (() => {
   }
 
   const colorHex = v => {
+    if (/^rgba\(.*,\s*0\)$|^transparent$/.test(v || '')) return null;
     const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v || '');
     if (m) return m.slice(1, 4).map(n => (+n).toString(16).padStart(2, '0')).join('');
     const h = /^#([0-9a-f]{6})$/i.exec(v || '');
@@ -231,9 +259,10 @@ const Docx = (() => {
 
     function rPr(f) {
       return '<w:rPr>' + (f.link ? '<w:rStyle w:val="Hyperlink"/>' : '') +
-        (f.mono ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : '') +
+        (f.mono ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' : f.font ? `<w:rFonts w:ascii="${xesc(f.font)}" w:hAnsi="${xesc(f.font)}" w:eastAsia="${xesc(f.font)}" w:cs="${xesc(f.font)}"/>` : '') +
         (f.b ? '<w:b/>' : '') + (f.i ? '<w:i/>' : '') + (f.s ? '<w:strike/>' : '') +
-        (f.color ? `<w:color w:val="${f.color}"/>` : '') + (f.u ? '<w:u w:val="single"/>' : '') +
+        (f.color ? `<w:color w:val="${f.color}"/>` : '') + (f.sz ? `<w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>` : '') +
+        (f.u ? '<w:u w:val="single"/>' : '') + (f.bg ? `<w:shd w:val="clear" w:color="auto" w:fill="${f.bg}"/>` : '') +
         (f.sup ? '<w:vertAlign w:val="superscript"/>' : f.sub ? '<w:vertAlign w:val="subscript"/>' : '') + '</w:rPr>';
     }
 
@@ -255,6 +284,7 @@ const Docx = (() => {
       if (tag === 'script' || tag === 'style') return '';
       const g = { ...f }, st = node.style;
       if (tag === 'b' || tag === 'strong' || /^(bold|[6-9]00)$/.test(st?.fontWeight)) g.b = true;
+      if (/^(normal|[1-5]00)$/.test(st?.fontWeight)) g.b = false;
       if (tag === 'i' || tag === 'em' || st?.fontStyle === 'italic') g.i = true;
       if (tag === 'u' || st?.textDecoration?.includes('underline')) g.u = true;
       if (tag === 's' || tag === 'strike' || tag === 'del' || st?.textDecoration?.includes('line-through')) g.s = true;
@@ -263,6 +293,14 @@ const Docx = (() => {
       if (tag === 'code' || tag === 'kbd' || tag === 'tt') g.mono = true;
       const col = colorHex(st?.color || node.getAttribute?.('color'));
       if (col) g.color = col;
+      const bg = colorHex(st?.backgroundColor);
+      if (bg) g.bg = bg; else if (st?.backgroundColor === 'transparent') delete g.bg;
+      const fam = (st?.fontFamily || node.getAttribute?.('face') || '').split(',')[0].trim().replace(/^["']|["']$/g, '');
+      if (fam && !/^(inherit|initial|serif|sans-serif|monospace|-apple-system|system-ui|var\()/.test(fam)) g.font = fam;
+      const SZ = { 1: 8, 2: 10, 3: 12, 4: 14, 5: 18, 6: 24, 7: 36 };
+      const pt = typeof cssSizeToPt === 'function' ? cssSizeToPt(st?.fontSize) : null;
+      const fsz = pt || SZ[tag === 'font' && node.getAttribute('size')];
+      if (fsz) g.sz = Math.round(fsz * 2);
       const inner = [...node.childNodes].map(c => runs(c, g, pre || tag === 'pre')).join('');
       const href = tag === 'a' && node.getAttribute('href');
       if (href && /^(https?:|mailto:)/i.test(href) && !f.link) {
@@ -277,6 +315,7 @@ const Docx = (() => {
       const align = { center: 'center', right: 'right', justify: 'both' }[ctx.align];
       const pPr = (ctx.style ? `<w:pStyle w:val="${ctx.style}"/>` : '') +
         (ctx.list ? `<w:numPr><w:ilvl w:val="${ctx.list.ilvl}"/><w:numId w:val="${ctx.list.numId}"/></w:numPr>` : '') +
+        (ctx.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${ctx.shade}"/>` : '') +
         (align ? `<w:jc w:val="${align}"/>` : '');
       return `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${content}</w:p>`;
     }
@@ -285,15 +324,22 @@ const Docx = (() => {
       const rows = [...tbl.rows];
       const cols = Math.max(1, ...rows.map(r => [...r.cells].reduce((n, c) => n + (c.colSpan || 1), 0)));
       const cw = Math.floor(9360 / cols);
-      const border = s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="A6AEB8"/>`;
+      const style = (/dd-t-(\w+)/.exec(tbl.className || '') || [])[1] || 'grid';
+      const border = s => `<w:${s} w:val="${style === 'plain' || (style === 'minimal' && /left|right|insideV/.test(s)) ? 'nil' : 'single'}" w:sz="4" w:space="0" w:color="A6AEB8"/>`;
       let x = `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(border).join('')}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${cw}"/>`.repeat(cols)}</w:tblGrid>`;
+      let bodyIdx = 0;
       for (const tr of rows) {
-        x += '<w:tr>';
+        const head = tr.parentElement?.localName === 'thead';
+        x += head ? '<w:tr><w:trPr><w:tblHeader/></w:trPr>' : '<w:tr>';
+        const striped = !head && style === 'striped' && bodyIdx++ % 2 === 1;
         for (const td of tr.cells) {
           const span = td.colSpan || 1;
           const out = [];
-          walk(td, { fmt: td.localName === 'th' ? { b: true } : {}, align: td.style.textAlign }, out);
-          x += `<w:tc><w:tcPr><w:tcW w:w="${cw * span}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}</w:tcPr>${out.join('') || '<w:p/>'}</w:tc>`;
+          const th = td.localName === 'th';
+          const dark = th && head && style === 'dark';
+          walk(td, { fmt: th ? { b: true, ...(dark ? { color: 'FFFFFF' } : {}) } : {}, align: td.style.textAlign }, out);
+          const fill = colorHex(td.style.backgroundColor) || (dark ? '2C3A48' : th && style !== 'plain' && style !== 'minimal' ? 'F1F3F5' : striped ? 'F7F8FA' : null);
+          x += `<w:tc><w:tcPr><w:tcW w:w="${cw * span}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}</w:tcPr>${out.join('') || '<w:p/>'}</w:tc>`;
         }
         x += '</w:tr>';
       }
@@ -316,7 +362,8 @@ const Docx = (() => {
         if (!tag || !BLOCK.has(tag)) { pending.push(n); continue; }
         flush();
         const align = n.style?.textAlign || ctx.align;
-        if (/^h[1-6]$/.test(tag)) emit(para([...n.childNodes], { ...ctx, style: 'Heading' + tag[1], align }));
+        const shade = colorHex(n.style?.backgroundColor) || undefined;
+        if (/^h[1-6]$/.test(tag)) emit(para([...n.childNodes], { ...ctx, style: 'Heading' + tag[1], align, shade }));
         else if (tag === 'ul' || tag === 'ol') {
           let numId = 1;
           if (tag === 'ol') { numInstances.push(+(n.getAttribute('start') || 1)); numId = numInstances.length + 1; }
@@ -330,6 +377,7 @@ const Docx = (() => {
             } else walk(li, ctx, out);
           }
         } else if (tag === 'table') emit(table(n, ctx));
+        else if (tag === 'hr' && n.classList.contains('dd-pagebreak')) emit('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
         else if (tag === 'hr') emit('<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="A6AEB8"/></w:pBdr></w:pPr></w:p>');
         else if (tag === 'blockquote') walk(n, { ...ctx, style: 'Quote', align }, out);
         else if (tag === 'pre') emit(para([...n.childNodes], { ...ctx, pre: true, fmt: { ...ctx.fmt, mono: true }, align }));
@@ -337,7 +385,7 @@ const Docx = (() => {
           const before = out.length;
           walk(n, { ...ctx, align }, out);
           if (ctx.list && out.length > before) ctx = { ...ctx, list: undefined, style: 'ListParagraph' };
-        } else emit(para([...n.childNodes], { ...ctx, align }));
+        } else emit(para([...n.childNodes], { ...ctx, align, shade }));
       }
       flush();
     }

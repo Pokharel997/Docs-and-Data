@@ -7,6 +7,8 @@
 //!   {"cmd":"ping"}                         → {"ok":true,"version":"…"}
 //!   {"cmd":"open","paths":["/a.csv"]}      → opens the files in the app (no paths: just starts it)
 //!   {"cmd":"save","name":"x.csv","data":b64} → writes ~/Documents/Docs & Data/x.csv, opens it in the app
+//!   {"cmd":"write","path":"/a.csv","data":b64,"backup":true} → overwrites an existing file (editing in the browser)
+//!   {"cmd":"stat","path":"/a.csv"}         → {"ok":true,"mtime":…,"size":…}
 use crate::files;
 use base64::Engine;
 use serde_json::{json, Value};
@@ -74,8 +76,34 @@ fn handle(msg: &Value) -> Result<Value, String> {
             launch(&[path.clone()])?;
             Ok(json!({ "ok": true, "path": path.to_string_lossy() }))
         }
+        "write" => {
+            // only replaces files that already exist; new files are created through the browser's save dialog
+            let path = PathBuf::from(msg["path"].as_str().unwrap_or(""));
+            if !path.is_absolute() || !path.is_file() { return Err("File not found".into()); }
+            let data = base64::engine::general_purpose::STANDARD
+                .decode(msg["data"].as_str().unwrap_or("")).map_err(files::err)?;
+            if msg["backup"].as_bool() == Some(true) { files::backup(&path, &backups_dir()); }
+            files::write_atomic(&path, &data)?;
+            let mtime = files::stat(&path).map(|s| s["mtime"].clone()).unwrap_or(json!(0));
+            Ok(json!({ "ok": true, "path": path.to_string_lossy(), "mtime": mtime }))
+        }
+        "stat" => {
+            let mut info = files::stat(&PathBuf::from(msg["path"].as_str().unwrap_or(""))).ok_or("File not found")?;
+            info["ok"] = json!(true);
+            Ok(info)
+        }
         other => Err(format!("Unknown command {other}")),
     }
+}
+
+/// Same folder the app keeps backups in (Tauri's app data dir for com.pokharel.datadocs).
+fn backups_dir() -> PathBuf {
+    #[cfg(windows)]
+    let base = std::env::var_os("APPDATA").map(PathBuf::from);
+    #[cfg(not(windows))]
+    let base = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
+    base.unwrap_or_else(std::env::temp_dir).join("com.pokharel.datadocs").join("Backups")
 }
 
 /// Starts the app (or hands the files to the running one), detached from the browser.

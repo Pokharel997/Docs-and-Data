@@ -1,4 +1,7 @@
+import AuthenticationServices
 import Cocoa
+import CryptoKit
+import Security
 import UniformTypeIdentifiers
 import WebKit
 
@@ -63,13 +66,75 @@ enum Files {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let base = url.deletingPathExtension().lastPathComponent, ext = url.pathExtension
         let dest = dir.appendingPathComponent("\(base) \(time.string(from: now))" + (ext.isEmpty ? "" : ".\(ext)"))
-        try? FileManager.default.copyItem(at: url, to: dest)
+        guard (try? FileManager.default.copyItem(at: url, to: dest)) != nil else { return }
+        // index.tsv remembers which file each copy came from (names alone can repeat across folders)
+        let index = dir.deletingLastPathComponent().appendingPathComponent("index.tsv")
+        let line = "\(dest.path)\t\(url.standardizedFileURL.path)\n"
+        if let h = try? FileHandle(forWritingTo: index) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+        else { try? Data(line.utf8).write(to: index) }
+    }
+
+    static var backupsRoot: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Docs & Data/Backups", isDirectory: true)
+    }
+
+    /// Saved copies of `path`, newest first: [{path, time (ms), size}].
+    static func versions(_ path: String) -> [String: Any] {
+        guard let root = backupsRoot else { return ["dir": "", "versions": []] }
+        let fm = FileManager.default
+        let target = URL(fileURLWithPath: path).standardizedFileURL
+        var owner: [String: String] = [:]
+        if let text = try? String(contentsOf: root.appendingPathComponent("index.tsv"), encoding: .utf8) {
+            for line in text.split(separator: "\n") {
+                let parts = line.split(separator: "\t", maxSplits: 1).map(String.init)
+                if parts.count == 2 { owner[parts[0]] = parts[1] }
+            }
+        }
+        let stem = target.deletingPathExtension().lastPathComponent, ext = target.pathExtension
+        let suffix = ext.isEmpty ? "" : ".\(ext)"
+        let stamp = DateFormatter()
+        stamp.dateFormat = "yyyy-MM-dd HHmmss"
+        var out: [[String: Any]] = []
+        for day in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] where day.count == 10 {
+            let dir = root.appendingPathComponent(day, isDirectory: true)
+            for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] {
+                guard name.hasPrefix(stem + " "), name.hasSuffix(suffix) else { continue }
+                let time = String(name.dropFirst(stem.count + 1).dropLast(suffix.count))
+                guard time.count == 6, time.allSatisfy(\.isNumber) else { continue }
+                let file = dir.appendingPathComponent(name)
+                if let o = owner[file.path], o != target.path { continue } // a same-named file from another folder
+                guard let when = stamp.date(from: "\(day) \(time)") else { continue }
+                let size = (try? fm.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.intValue ?? 0
+                out.append(["path": file.path, "time": Int(when.timeIntervalSince1970 * 1000), "size": size, "exact": owner[file.path] != nil])
+            }
+        }
+        out.sort { ($0["time"] as? Int ?? 0) > ($1["time"] as? Int ?? 0) }
+        return ["dir": root.path, "versions": out]
     }
 
     static func stat(_ path: String) -> [String: Any]? {
         guard let a = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
         let mtime = (a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
-        return ["mtime": Int(mtime * 1000), "size": (a[.size] as? NSNumber)?.intValue ?? 0]
+        return ["mtime": Int(mtime * 1000), "size": (a[.size] as? NSNumber)?.intValue ?? 0,
+                "ino": (a[.systemFileNumber] as? NSNumber)?.intValue ?? 0]
+    }
+
+    /// Finds a file another app renamed: in its old folder, the file with the same inode, or else the only one
+    /// with the same size and modified time. Saves replace files (new inode), so the size/time match covers those.
+    static func locate(_ path: String, ino: Int, size: Int, mtime: Int) -> [String: Any]? {
+        let dir = URL(fileURLWithPath: path).deletingLastPathComponent()
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return nil }
+        var same: [String] = []
+        for name in names where !name.hasPrefix(".") {
+            let p = dir.appendingPathComponent(name).path
+            guard p != path, let info = stat(p),
+                  let a = try? FileManager.default.attributesOfItem(atPath: p), a[.type] as? FileAttributeType == .typeRegular else { continue }
+            if ino != 0 && info["ino"] as? Int == ino { return ["name": name, "path": p] }
+            if info["size"] as? Int == size && info["mtime"] as? Int == mtime { same.append(name) }
+        }
+        guard same.count == 1 else { return nil }
+        return ["name": same[0], "path": dir.appendingPathComponent(same[0]).path]
     }
 
     /// Converts .doc / .rtf / .odt (anything Cocoa's text system reads) into .docx bytes.
@@ -84,6 +149,8 @@ enum Files {
 /// extension's origin as an argument and exchange 4-byte-length-prefixed JSON over stdin/stdout:
 ///   {"cmd":"ping"} · {"cmd":"open","paths":[…]} (no paths: just start the app)
 ///   {"cmd":"save","name":"x.csv","data":<base64>} → ~/Documents/Docs & Data/x.csv, opened in the app
+///   {"cmd":"write","path":"/a.csv","data":<base64>,"backup":true} → overwrites an existing file (editing in the browser)
+///   {"cmd":"stat","path":"/a.csv"} → {"mtime":…,"size":…}
 enum NativeHost {
     static let name = "com.datadocs.host"
     static let origin = "chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/"
@@ -136,6 +203,21 @@ enum NativeHost {
             try data.write(to: url)
             try launch([url.path])
             return ["ok": true, "path": url.path]
+        case "write":
+            // only replaces files that already exist; new files are created through the browser's save dialog
+            let path = msg["path"] as? String ?? ""
+            var isDir: ObjCBool = false
+            guard path.hasPrefix("/"), FileManager.default.fileExists(atPath: path, isDirectory: &isDir), !isDir.boolValue else { throw HostError("File not found") }
+            guard let data = Data(base64Encoded: msg["data"] as? String ?? "") else { throw HostError("Nothing to save") }
+            let url = URL(fileURLWithPath: path)
+            if msg["backup"] as? Bool == true { Files.backup(url) }
+            try data.write(to: url, options: .atomic)
+            return ["ok": true, "path": path, "mtime": Files.stat(path)?["mtime"] ?? 0]
+        case "stat":
+            guard let info = Files.stat(msg["path"] as? String ?? "") else { throw HostError("File not found") }
+            var reply = info
+            reply["ok"] = true
+            return reply
         case let other:
             throw HostError("Unknown command \(other)")
         }
@@ -195,9 +277,137 @@ enum NativeHost {
 }
 
 @MainActor
+/// Google sign-in for the page. The page is file://, where Google's web sign-in can't run, so the app shows
+/// the system sign-in sheet instead: OAuth with PKCE and an iOS-type client ID (no secret). Each account's
+/// refresh token is kept in the Keychain, so accounts stay signed in between launches.
+final class GoogleAuth: NSObject, ASWebAuthenticationPresentationContextProviding {
+    struct Failure: LocalizedError { let errorDescription: String? }
+    typealias Done = (Result<[String: Any], Error>) -> Void
+    weak var window: NSWindow?
+    private var session: ASWebAuthenticationSession?
+    static let service = "com.pokharel.datadocs.google"
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        window ?? NSApp.keyWindow ?? ASPresentationAnchor()
+    }
+
+    func token(clientId: String, scope: String, email: String?, done: @escaping Done) {
+        guard clientId.hasSuffix(".apps.googleusercontent.com") else {
+            done(.failure(Failure(errorDescription: "The client ID should end in .apps.googleusercontent.com"))); return
+        }
+        if let email, let refresh = Self.keychainGet(email) {
+            post(["client_id": clientId, "grant_type": "refresh_token", "refresh_token": refresh]) { result in
+                if case .success(let json) = result, let token = json["access_token"] as? String {
+                    done(.success(["token": token, "expiresIn": json["expires_in"] as? Int ?? 3600, "email": email]))
+                } else {
+                    Self.keychainDelete(email)  // revoked, expired or another client ID: sign in again
+                    self.signIn(clientId: clientId, scope: scope, email: email, done: done)
+                }
+            }
+            return
+        }
+        signIn(clientId: clientId, scope: scope, email: email, done: done)
+    }
+
+    private func signIn(clientId: String, scope: String, email: String?, done: @escaping Done) {
+        let scheme = "com.googleusercontent.apps." + clientId.replacingOccurrences(of: ".apps.googleusercontent.com", with: "")
+        let redirect = scheme + ":/oauth2redirect"
+        var bytes = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        let verifier = Self.base64URL(Data(bytes))
+        let challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
+        var c = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
+        c.queryItems = [
+            .init(name: "client_id", value: clientId), .init(name: "redirect_uri", value: redirect),
+            .init(name: "response_type", value: "code"), .init(name: "scope", value: scope),
+            .init(name: "code_challenge", value: challenge), .init(name: "code_challenge_method", value: "S256"),
+            email.map { .init(name: "login_hint", value: $0) } ?? .init(name: "prompt", value: "select_account"),
+        ]
+        session = ASWebAuthenticationSession(url: c.url!, callbackURLScheme: scheme) { url, error in
+            DispatchQueue.main.async {
+                self.session = nil
+                if let error {
+                    let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
+                    done(.failure(Failure(errorDescription: cancelled ? "Sign-in cancelled" : error.localizedDescription))); return
+                }
+                let items = URLComponents(url: url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                guard let code = items.first(where: { $0.name == "code" })?.value else {
+                    done(.failure(Failure(errorDescription: items.first(where: { $0.name == "error" })?.value ?? "Sign-in failed"))); return
+                }
+                self.post(["client_id": clientId, "code": code, "code_verifier": verifier,
+                           "grant_type": "authorization_code", "redirect_uri": redirect]) { result in
+                    switch result {
+                    case .failure(let e): done(.failure(e))
+                    case .success(let json):
+                        guard let token = json["access_token"] as? String else { done(.failure(Failure(errorDescription: "Google sent no token"))); return }
+                        self.email(token) { who in
+                            let who = who ?? email ?? "Google account"
+                            if let refresh = json["refresh_token"] as? String { Self.keychainSet(who, refresh) }
+                            done(.success(["token": token, "expiresIn": json["expires_in"] as? Int ?? 3600, "email": who]))
+                        }
+                    }
+                }
+            }
+        }
+        session?.presentationContextProvider = self
+        session?.prefersEphemeralWebBrowserSession = false  // keeps Google's cookies, so switching accounts is quick
+        if session?.start() != true { session = nil; done(.failure(Failure(errorDescription: "Couldn't show the Google sign-in window"))) }
+    }
+
+    private func post(_ form: [String: String], done: @escaping Done) {
+        var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var allowed = CharacterSet.urlQueryAllowed; allowed.remove(charactersIn: "&=+/:?")
+        request.httpBody = form.map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")" }
+            .joined(separator: "&").data(using: .utf8)
+        URLSession.shared.dataTask(with: request) { data, _, error in
+            DispatchQueue.main.async {
+                if let error { done(.failure(error)); return }
+                let json = (data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:]
+                if let e = json["error"] {
+                    done(.failure(Failure(errorDescription: (json["error_description"] as? String).map { "\(e): \($0)" } ?? "\(e)")))
+                } else { done(.success(json)) }
+            }
+        }.resume()
+    }
+
+    private func email(_ token: String, done: @escaping (String?) -> Void) {
+        var request = URLRequest(url: URL(string: "https://www.googleapis.com/oauth2/v3/userinfo")!)
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+            DispatchQueue.main.async { done(json?["email"] as? String) }
+        }.resume()
+    }
+
+    private static func base64URL(_ d: Data) -> String {
+        d.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    // MARK: Keychain (one item per account)
+    private static func query(_ email: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: email]
+    }
+    static func keychainGet(_ email: String) -> String? {
+        var q = query(email); q[kSecReturnData as String] = true
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+    static func keychainSet(_ email: String, _ value: String) {
+        keychainDelete(email)
+        var q = query(email); q[kSecValueData as String] = Data(value.utf8)
+        SecItemAdd(q as CFDictionary, nil)
+    }
+    static func keychainDelete(_ email: String) { SecItemDelete(query(email) as CFDictionary) }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                          WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate {
     private var window: NSWindow!
+    private let googleAuth = GoogleAuth()
     private var webView: DropWebView!
     private var titleObserver: NSKeyValueObservation?
     private var pageLoaded = false
@@ -318,9 +528,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         var files: [[String: String]] = []
         for url in urls {
             if Files.isDirectory(url) {
-                let folder = Files.list(url)
-                webView.callAsyncJavaScript("openFolderFromNative(folder)", arguments: ["folder": folder],
-                                            in: nil, in: .page, completionHandler: nil)
+                // walking a big folder takes a while: do it off the main thread so the window stays responsive
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let folder = Files.list(url)
+                    DispatchQueue.main.async {
+                        self.webView.callAsyncJavaScript("openFolderFromNative(folder)", arguments: ["folder": folder],
+                                                         in: nil, in: .page, completionHandler: nil)
+                    }
+                }
             } else {
                 files.append(["name": url.lastPathComponent, "path": url.standardizedFileURL.path])
             }
@@ -357,11 +572,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case "save": save(req, msg)
         case "openURL":
             if let s = msg["url"] as? String, let url = URL(string: s) { NSWorkspace.shared.open(url) }
-        case "print": printPage(nil)
+        case "print":
+            if msg["paged"] as? Bool == true, let w = msg["width"] as? Double, let h = msg["height"] as? Double {
+                printPaged(width: w, height: h)
+            } else { printPage(nil) }
         case "ready": reply(req, nil)  // files waiting for the page are opened when it finishes loading
         case "stat":
             let path = msg["path"] as? String ?? ""
             if let info = Files.stat(path) { reply(req, info) } else { reply(req, nil, "File not found") }
+        case "locate":
+            let path = msg["path"] as? String ?? ""
+            let ino = msg["ino"] as? Int ?? 0, size = msg["size"] as? Int ?? -1, mtime = msg["mtime"] as? Int ?? -1
+            DispatchQueue.global(qos: .utility).async {
+                let found = Files.locate(path, ino: ino, size: size, mtime: mtime)
+                DispatchQueue.main.async { self.reply(req, found) }
+            }
         case "create":
             let url = URL(fileURLWithPath: msg["path"] as? String ?? "")
             if FileManager.default.fileExists(atPath: url.path) { reply(req, nil, "\(url.lastPathComponent) already exists"); break }
@@ -377,8 +602,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case "trash":
             do { try FileManager.default.trashItem(at: URL(fileURLWithPath: msg["path"] as? String ?? ""), resultingItemURL: nil); reply(req, true) }
             catch { reply(req, nil, error.localizedDescription) }
+        case "backups":
+            let path = msg["path"] as? String ?? ""
+            DispatchQueue.global(qos: .userInitiated).async {
+                let result = Files.versions(path)
+                DispatchQueue.main.async { self.reply(req, result) }
+            }
         case "reveal":
             if let p = msg["path"] as? String { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }
+        case "download": download(req, msg["url"] as? String ?? "")
+        case "googleToken":
+            googleAuth.window = window
+            googleAuth.token(clientId: msg["clientId"] as? String ?? "", scope: msg["scope"] as? String ?? "",
+                             email: (msg["email"] as? String).flatMap { $0.isEmpty ? nil : $0 }) { result in
+                switch result {
+                case .success(let value): self.reply(req, value)
+                case .failure(let error): self.reply(req, nil, error.localizedDescription)
+                }
+            }
+        case "googleSignOut": GoogleAuth.keychainDelete(msg["email"] as? String ?? ""); reply(req, true)
+        case "googleRequest": googleRequest(req, msg)
         default: reply(req, nil, "Unknown command \(cmd)")
         }
     }
@@ -431,6 +674,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 }
             }
         }
+    }
+
+    /// Downloads a Google Docs / Sheets export. The page is file://, so it can't fetch these itself.
+    private func download(_ req: Int, _ address: String) {
+        guard let url = URL(string: address), url.scheme == "https",
+              let host = url.host, host == "docs.google.com" else { reply(req, nil, "Only Google Docs and Sheets links can be downloaded"); return }
+        var request = URLRequest(url: url, timeoutInterval: 60)
+        request.httpShouldHandleCookies = false
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            DispatchQueue.main.async {
+                if let error { self.reply(req, nil, error.localizedDescription); return }
+                let http = response as? HTTPURLResponse
+                guard let data, let http, http.statusCode == 200 else { self.reply(req, nil, "Google answered \(http?.statusCode ?? 0)"); return }
+                self.reply(req, [
+                    "data": data.base64EncodedString(),
+                    "type": http.value(forHTTPHeaderField: "Content-Type") ?? "",
+                    "disposition": http.value(forHTTPHeaderField: "Content-Disposition") ?? "",
+                    "name": response?.suggestedFilename ?? "",
+                ])
+            }
+        }.resume()
+    }
+
+    /// Google API call for the page (file:// pages can't call googleapis.com themselves).
+    private func googleRequest(_ req: Int, _ msg: [String: Any]) {
+        guard let url = URL(string: msg["url"] as? String ?? ""), url.scheme == "https",
+              let host = url.host, host == "googleapis.com" || host.hasSuffix(".googleapis.com")
+        else { reply(req, nil, "Only Google API addresses are allowed"); return }
+        var request = URLRequest(url: url, timeoutInterval: 120)
+        request.httpMethod = msg["method"] as? String ?? "GET"
+        request.httpShouldHandleCookies = false
+        for (k, v) in msg["headers"] as? [String: String] ?? [:] { request.setValue(v, forHTTPHeaderField: k) }
+        if let body = msg["body"] as? String { request.httpBody = Data(base64Encoded: body) }
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            DispatchQueue.main.async {
+                if let error { self.reply(req, nil, error.localizedDescription); return }
+                let http = response as? HTTPURLResponse
+                self.reply(req, ["status": http?.statusCode ?? 0, "data": (data ?? Data()).base64EncodedString(),
+                                 "type": http?.value(forHTTPHeaderField: "Content-Type") ?? ""])
+            }
+        }.resume()
     }
 
     private func save(_ req: Int, _ msg: [String: Any]) {
@@ -491,6 +775,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     @objc func showSettings(_ sender: Any?) { js("appCmd.settings()") }
     @objc func newWorkbook(_ sender: Any?) { js("appCmd.newFile('xlsx')") }
     @objc func newMarkdown(_ sender: Any?) { js("appCmd.newFile('md')") }
+
+    // File → Print…: documents open their page preview first, everything else prints right away
+    @objc func printMenu(_ sender: Any?) { js("appCmd.print()") }
+    @objc func versionHistory(_ sender: Any?) { js("appCmd.history()") }
+
+    // a document already split into pages by the page preview: each page carries its own margins
+    func printPaged(width: Double, height: Double) {
+        let info = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo.shared
+        info.paperSize = NSSize(width: width, height: height)
+        info.orientation = width > height ? .landscape : .portrait
+        info.topMargin = 0; info.bottomMargin = 0; info.leftMargin = 0; info.rightMargin = 0
+        info.horizontalPagination = .fit
+        info.verticalPagination = .automatic
+        info.isHorizontallyCentered = true
+        info.isVerticallyCentered = false
+        let op = webView.printOperation(with: info)
+        op.view?.frame = webView.bounds
+        op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+    }
 
     @objc func printPage(_ sender: Any?) {
         let info = NSPrintInfo.shared
@@ -617,7 +920,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         add(file, "Save As…", #selector(saveDocumentAs(_:)), "S")
         add(file, "Convert / Export…", #selector(exportMenu(_:)), "e")
         add(file, "Open in Google Docs / Sheets", #selector(sendToGoogle(_:)), "G")
-        add(file, "Print…", #selector(printPage(_:)), "p")
+        add(file, "Print…", #selector(printMenu(_:)), "p")
+        add(file, "Version History…", #selector(versionHistory(_:)))
         file.addItem(.separator())
         add(file, "Close Tab", #selector(closeTab(_:)), "w")
 

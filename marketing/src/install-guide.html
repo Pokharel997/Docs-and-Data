@@ -1,0 +1,135 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Docs & Data – Install guide</title>
+<link rel="stylesheet" href="brand.css"><link rel="stylesheet" href="print.css"><link rel="stylesheet" href="guide.css">
+<style>
+  .hero { margin: -20mm -18mm 8mm; padding: 16mm 18mm 12mm; color: var(--slate-ink); background: radial-gradient(500px 300px at 90% 0%, #3a5068, transparent 60%), linear-gradient(170deg, var(--slate-1), var(--slate-2)); position: relative; }
+  .hero img { height: 13mm; margin-left: -3mm; }
+  .hero h1 { font-size: 30pt; margin-top: 7mm; } .hero h1 em { font-style: normal; color: var(--amp-dark); }
+  .hero p { color: #c9d3dd; font-size: 11pt; margin-top: 3mm; max-width: 140mm; }
+  .hero .bar4 { position: absolute; left: 0; right: 0; bottom: 0; }
+  .pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-bottom: 6mm; }
+  .pick div { border: .6pt solid var(--line); border-radius: 7pt; padding: 7pt 8pt; border-top: 3pt solid var(--c); }
+  .pick b { display: block; font-size: 10.5pt; } .pick span { font-size: 8.5pt; color: var(--muted); }
+  .sec { border: .6pt solid var(--line); border-radius: 8pt; padding: 9pt 12pt 4pt; margin-bottom: 5mm; border-left: 4pt solid var(--accent); }
+  .sec h3 { margin-top: 0; display: flex; align-items: center; gap: 7pt; }
+  .sec h3 .os { font-size: 7pt; font-weight: 700; letter-spacing: .1em; padding: 2pt 7pt; border-radius: 999px; background: var(--accent); color: #fff; }
+</style></head><body>
+
+<section class="page">
+  <div class="hero">
+    <img src="../assets/logo-horizontal-dark.svg" alt="Docs & Data">
+    <h1>Install <em>guide</em></h1>
+    <p>Set up the desktop app on macOS, Linux or Windows, and the browser extension in Chrome, Edge, Brave, Vivaldi or Arc. Each takes about two minutes.</p>
+    <div class="bar4"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="eyebrow">Which do I need?</div>
+  <div class="pick" style="margin-top:4pt">
+    <div style="--c:var(--doc)"><b>macOS</b><span>Desktop app</span></div>
+    <div style="--c:var(--json)"><b>Linux</b><span>.deb · .rpm · .AppImage</span></div>
+    <div style="--c:var(--media)"><b>Windows</b><span>.msi · .exe</span></div>
+    <div style="--c:var(--csv)"><b>Browser</b><span>Extension</span></div>
+  </div>
+  <p style="font-size:9.5pt">Use either one, or both: with the desktop app installed, the extension saves local files in place and hands files over with <b>Open in app</b>. Downloads: <b>github.com/Pokharel997/Docs-and-Data/releases</b>.</p>
+
+  <div class="sec" style="--accent:var(--doc)">
+    <h3><span class="os">MACOS</span>Desktop app (macOS 13.3 or later)</h3>
+    <ol class="steps">
+      <li>Open <b>Terminal</b> in the project folder and run:<pre>bash app/build.sh --install</pre></li>
+      <li>Open <b>Docs &amp; Data</b> from Applications or Launchpad.</li>
+      <li>Optional: <b>Docs &amp; Data → Make Default for CSV, JSON &amp; Word Files</b>.</li>
+    </ol>
+    <div class="tip">If macOS says the app can't be opened, right-click it in Applications → <b>Open</b> → <b>Open</b>. You only need to do this once.</div>
+  </div>
+
+  <div class="sec" style="--accent:var(--json)">
+    <h3><span class="os">LINUX</span>Desktop app</h3>
+    <table class="t">
+      <tr><th style="width:30%">Your system</th><th>Download</th><th>Install</th></tr>
+      <tr><td>Ubuntu, Debian, Mint, Pop!_OS</td><td><code>.deb</code></td><td><code>sudo apt install ./Docs*.deb</code></td></tr>
+      <tr><td>Fedora, RHEL, openSUSE</td><td><code>.rpm</code></td><td><code>sudo dnf install ./Docs*.rpm</code></td></tr>
+      <tr><td>Any distribution</td><td><code>.AppImage</code></td><td><code>chmod +x Docs*.AppImage</code>, then double-click it</td></tr>
+    </table>
+    <p style="font-size:9.3pt">Then open <b>Docs &amp; Data</b> from your app menu, or run <code>data-docs</code>. To open <code>.doc</code>, <code>.rtf</code> and <code>.odt</code> files, also install LibreOffice: <code>sudo apt install libreoffice-writer</code>.</p>
+  </div>
+  <div class="foot"><img src="../assets/logo-horizontal-light.svg"><span>Install guide · 1</span></div>
+</section>
+
+<section class="page">
+  <div class="bar4 top"><i></i><i></i><i></i><i></i></div>
+  <div class="sec" style="--accent:var(--media)">
+    <h3><span class="os">WINDOWS</span>Desktop app (Windows 10 or 11)</h3>
+    <ol class="steps">
+      <li>Download the <code>.msi</code> (or the <code>.exe</code> setup) from the releases page.</li>
+      <li>Double-click it and follow the steps. If SmartScreen appears, click <b>More info → Run anyway</b>.</li>
+      <li>Open <b>Docs &amp; Data</b> from the Start menu.</li>
+    </ol>
+  </div>
+
+  <div class="sec" style="--accent:var(--csv)">
+    <h3><span class="os">BROWSER</span>Extension (Chrome, Edge, Brave, Vivaldi, Arc)</h3>
+    <ol class="steps">
+      <li>Download <code>data-docs-extension.zip</code> and unzip it to a folder you'll keep (for example Documents).</li>
+      <li>Go to <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>).</li>
+      <li>Turn on <b>Developer mode</b> (top right).</li>
+      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+      <li>Click <b>Details</b> on Docs &amp; Data and turn on <b>Allow access to file URLs</b>. Local files and downloads need this.</li>
+      <li>Pin it: click the puzzle icon in the toolbar → the pin next to Docs &amp; Data.</li>
+    </ol>
+    <div class="cols" style="gap:6mm;align-items:start">
+      <div>
+        <h3 style="margin-top:2pt">Check that it works</h3>
+        <ul>
+          <li>Open a new tab: you see the Docs &amp; Data home page.</li>
+          <li>Download any CSV or JSON file: it opens in Docs &amp; Data.</li>
+          <li>Click the toolbar button: the menu on the right appears.</li>
+        </ul>
+        <div class="tip blue">Don't delete the unzipped folder: the browser loads the extension from it.</div>
+      </div>
+      <img class="shot" src="../assets/popup.png" alt="">
+    </div>
+  </div>
+
+  <div class="sec" style="--accent:var(--slate-1)">
+    <h3><span class="os">BOTH</span>Connect the extension to the desktop app</h3>
+    <ol class="steps">
+      <li>Install the desktop app and the extension as above.</li>
+      <li>Open the desktop app once. It registers itself with every installed Chromium browser.</li>
+      <li>Reload the extension on <code>chrome://extensions</code>.</li>
+    </ol>
+    <p style="font-size:9.3pt">Now <b>Open in app</b> carries a browser tab over to the desktop app, and local files edited in the browser save straight back to disk.</p>
+  </div>
+  <div class="foot"><img src="../assets/logo-horizontal-light.svg"><span>Install guide · 2</span></div>
+</section>
+
+<section class="page">
+  <div class="bar4 top"><i></i><i></i><i></i><i></i></div>
+  <div class="eyebrow">After installing</div>
+  <h2>Update, remove and fix</h2>
+  <h3>Update</h3>
+  <table class="t">
+    <tr><th style="width:22%">Edition</th><th>How</th></tr>
+    <tr><td>macOS</td><td>Get the latest project files and run <code>bash app/build.sh --install</code> again.</td></tr>
+    <tr><td>Linux</td><td>Install the newer <code>.deb</code> or <code>.rpm</code> the same way, or replace the <code>.AppImage</code>.</td></tr>
+    <tr><td>Windows</td><td>Run the newer <code>.msi</code>; it replaces the old version.</td></tr>
+    <tr><td>Extension</td><td>Unzip the new version over the old folder, then click ↻ on <code>chrome://extensions</code>.</td></tr>
+  </table>
+  <h3>Remove</h3>
+  <table class="t">
+    <tr><td style="width:22%">macOS</td><td>Drag <b>Docs &amp; Data</b> from Applications to the Bin. Settings and backups: <code>~/Library/Application Support/Docs &amp; Data/</code></td></tr>
+    <tr><td>Linux</td><td><code>sudo apt remove docs-data</code> or <code>sudo dnf remove docs-data</code>. Backups: <code>~/.local/share/com.pokharel.datadocs/</code></td></tr>
+    <tr><td>Windows</td><td>Settings → Apps → Docs &amp; Data → Uninstall.</td></tr>
+    <tr><td>Extension</td><td><code>chrome://extensions</code> → Docs &amp; Data → <b>Remove</b>.</td></tr>
+  </table>
+  <h3>Troubleshooting</h3>
+  <table class="t">
+    <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
+    <tr><td>Extension: local files or downloads don't open</td><td>Turn on <b>Allow access to file URLs</b> (Details page). Check <b>Open finished downloads</b> in the toolbar menu.</td></tr>
+    <tr><td>Extension: “Load unpacked” is missing</td><td>Turn on <b>Developer mode</b>, top right of the extensions page.</td></tr>
+    <tr><td><b>Open in app</b> doesn't open the desktop app</td><td>Open the desktop app once, then reload the extension.</td></tr>
+    <tr><td>Linux: the app doesn't start</td><td>Install WebKitGTK: <code>sudo apt install libwebkit2gtk-4.1-0</code>, then try again from a terminal with <code>data-docs</code> to see errors.</td></tr>
+    <tr><td>Linux: videos don't play</td><td><code>sudo apt install gstreamer1.0-plugins-good gstreamer1.0-libav</code></td></tr>
+    <tr><td>macOS: “can't be opened”</td><td>Right-click the app → <b>Open</b> → <b>Open</b>.</td></tr>
+  </table>
+  <div class="tip green">Next: read the <b>User guide</b> for opening files, spreadsheets, PDFs, compare and the extension.</div>
+  <div class="foot"><img src="../assets/logo-horizontal-light.svg"><span>Install guide · 3</span></div>
+</section>
+</body></html>

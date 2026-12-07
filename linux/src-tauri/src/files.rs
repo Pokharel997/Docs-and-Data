@@ -74,7 +74,34 @@ pub fn convert_to_docx(path: &Path) -> Result<Vec<u8>, String> {
 pub fn stat(path: &Path) -> Option<Value> {
     let m = fs::metadata(path).ok()?;
     let mtime = m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
-    Some(json!({ "mtime": mtime, "size": m.len() }))
+    Some(json!({ "mtime": mtime, "size": m.len(), "ino": inode(&m) }))
+}
+
+#[cfg(unix)]
+fn inode(m: &fs::Metadata) -> u64 { use std::os::unix::fs::MetadataExt; m.ino() }
+#[cfg(not(unix))]
+fn inode(_: &fs::Metadata) -> u64 { 0 }
+
+/// Finds a file another app renamed: in its old folder, the file with the same inode, or else the only one
+/// with the same size and modified time. Saves replace files (new inode), so the size/time match covers those.
+pub fn locate(path: &Path, ino: u64, size: u64, mtime: u64) -> Value {
+    let Some(dir) = path.parent() else { return Value::Null };
+    let Ok(entries) = fs::read_dir(dir) else { return Value::Null };
+    let mut same = Vec::new();
+    for e in entries.flatten() {
+        let p = e.path();
+        let name = name_of(&p);
+        if p == path || name.starts_with('.') { continue; }
+        let Ok(m) = fs::metadata(&p) else { continue };
+        if !m.is_file() { continue; }
+        if ino != 0 && inode(&m) == ino { return json!({ "name": name, "path": p.to_string_lossy() }); }
+        let t = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
+        if m.len() == size && t == Some(mtime) { same.push((name, p)); }
+    }
+    match same.as_slice() {
+        [(name, p)] => json!({ "name": name, "path": p.to_string_lossy() }),
+        _ => Value::Null,
+    }
 }
 
 /// Writes through a temporary file in the same folder, so a crash never leaves half a file.
@@ -94,7 +121,45 @@ pub fn backup(path: &Path, backups: &Path) {
     if fs::create_dir_all(&dir).is_err() { return; }
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let ext = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
-    let _ = fs::copy(path, dir.join(format!("{stem} {}{ext}", now.format("%H%M%S"))));
+    let dest = dir.join(format!("{stem} {}{ext}", now.format("%H%M%S")));
+    if fs::copy(path, &dest).is_err() { return; }
+    // index.tsv remembers which file each copy came from (names alone can repeat across folders)
+    let original = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(backups.join("index.tsv")) {
+        use std::io::Write;
+        let _ = writeln!(f, "{}\t{}", dest.to_string_lossy(), original.to_string_lossy());
+    }
+}
+
+/// Saved copies of `path`, newest first: {dir, versions: [{path, time (ms), size, exact}]}.
+pub fn versions(path: &Path, backups: &Path) -> Value {
+    let target = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let mut owner = std::collections::HashMap::new();
+    if let Ok(text) = fs::read_to_string(backups.join("index.tsv")) {
+        for line in text.lines() {
+            if let Some((copy, orig)) = line.split_once('\t') { owner.insert(copy.to_string(), orig.to_string()); }
+        }
+    }
+    let stem = target.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let suffix = target.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let mut out = Vec::new();
+    for day in fs::read_dir(backups).into_iter().flatten().flatten() {
+        let day_name = day.file_name().to_string_lossy().into_owned();
+        let Ok(date) = chrono::NaiveDate::parse_from_str(&day_name, "%Y-%m-%d") else { continue };
+        for e in fs::read_dir(day.path()).into_iter().flatten().flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let Some(time) = name.strip_prefix(&format!("{stem} ")).and_then(|r| r.strip_suffix(suffix.as_str())) else { continue };
+            let Ok(t) = chrono::NaiveTime::parse_from_str(time, "%H%M%S") else { continue };
+            if time.len() != 6 { continue; }
+            let copy = e.path().to_string_lossy().into_owned();
+            if let Some(o) = owner.get(&copy) { if Path::new(o) != target { continue; } } // same name, other folder
+            let when = date.and_time(t).and_local_timezone(chrono::Local).single().map(|d| d.timestamp_millis()).unwrap_or(0);
+            let size = e.metadata().map(|m| m.len()).unwrap_or(0);
+            out.push(json!({ "path": copy, "time": when, "size": size, "exact": owner.contains_key(&copy) }));
+        }
+    }
+    out.sort_by_key(|v| std::cmp::Reverse(v["time"].as_i64().unwrap_or(0)));
+    json!({ "dir": backups.to_string_lossy(), "versions": out })
 }
 
 /// `name`, or `name (2).ext`, `name (3).ext`… — the first that doesn't exist in `dir`.

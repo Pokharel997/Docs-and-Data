@@ -1,0 +1,54 @@
+/* Docs & Data brand: the app's own palette (web/style.css) for marketing images and print. */
+:root {
+  --slate-1: #2c3a48; --slate-2: #18212b; --slate-ink: #f7f6f2;
+  --ink: #1b2530; --muted: #5d6a77; --line: #d4dae0; --bg: #eef1f4; --panel: #fff; --panel-2: #f7f9fa; --side: #e3e8ed;
+  --csv: #0f7b5f; --doc: #2b59c3; --json: #a96500; --media: #8a3fa0; --pdf: #c2352b; --slides: #c4501b; --archive: #7a5a36; --text: #4f5d6b; --chart: #2a78d6;
+  --amp-dark: #7aa0f2;
+  --brand: "Avenir Next", Avenir, "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--brand); color: var(--ink); -webkit-font-smoothing: antialiased; }
+.slate { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: var(--slate-ink); }
+
+/* the four-tile mark, drawn in CSS so it scales anywhere */
+.mark { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 8%; padding: 11%; border-radius: 22%; aspect-ratio: 1;
+  background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); }
+.mark i { border-radius: 19%; display: grid; place-items: center; color: #fff; font: 700 normal 1em/1 var(--brand); font-style: normal; }
+.mark i:nth-child(1) { background: var(--doc); } .mark i:nth-child(2) { background: var(--json); }
+.mark i:nth-child(3) { background: var(--media); } .mark i:nth-child(4) { background: var(--csv); }
+
+/* file-kind chips, same colours as the tab labels */
+.chip { display: inline-flex; align-items: center; gap: .45em; padding: .32em .8em; border-radius: 999px; font-weight: 700; font-size: .78em; letter-spacing: .06em; color: #fff; }
+.chip.csv { background: var(--csv); } .chip.doc { background: var(--doc); } .chip.pdf { background: var(--pdf); } .chip.json { background: var(--json); }
+.chip.slides { background: var(--slides); } .chip.media { background: var(--media); } .chip.text { background: var(--text); } .chip.archive { background: var(--archive); } .chip.chart { background: var(--chart); }
+
+/* a macOS-style window around a screenshot */
+.win { border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 30px 80px rgba(8, 12, 18, .45), 0 0 0 1px rgba(0,0,0,.08); }
+.win .bar { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #e8ecef; border-bottom: 1px solid #d4dae0; }
+.win.dark .bar { background: #1f2832; border-bottom-color: #2b3643; }
+.win .bar b { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .win .bar b:nth-child(2) { background: #febc2e; } .win .bar b:nth-child(3) { background: #28c840; }
+.win .bar span { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: #5d6a77; margin-right: 56px; }
+.win.dark .bar span { color: #98a4b2; }
+.win img { display: block; width: 100%; }
+
+/* a Chromium-style browser window */
+.browser { border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 30px 80px rgba(8, 12, 18, .35), 0 0 0 1px rgba(0,0,0,.08); }
+.browser .strip { height: 40px; background: #dfe3e8; display: flex; align-items: flex-end; padding: 0 12px; gap: 8px; }
+.browser .dots { display: flex; gap: 8px; align-self: center; margin-right: 10px; } .browser .dots b { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.browser .dots b:nth-child(2) { background: #febc2e; } .browser .dots b:nth-child(3) { background: #28c840; }
+.browser .btab { height: 32px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border-radius: 10px 10px 0 0; font-size: 13px; color: #3b4652; }
+.browser .btab.on { background: #fff; font-weight: 600; }
+.browser .btab .mark { width: 16px; font-size: 5px; }
+.browser .addr { height: 42px; background: #fff; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-bottom: 1px solid #e3e8ed; }
+.browser .addr .nav { color: #8a94a0; font-size: 16px; letter-spacing: 10px; }
+.browser .addr .url { flex: 1; height: 28px; border-radius: 14px; background: #f0f2f5; display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: #5d6a77; }
+.browser .addr .url b { color: #1b2530; font-weight: 600; }
+.browser .addr .ext { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: #e8eefb; box-shadow: 0 0 0 2px var(--doc); }
+.browser .addr .ext .mark { width: 18px; font-size: 5px; }
+.browser > img { display: block; width: 100%; }
+.browser .strip img, .browser .addr img { display: block; width: 16px; height: 16px; }
+.browser .addr .ext img { width: 20px; height: 20px; }
+.popup { border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(8, 12, 18, .35), 0 0 0 1px rgba(0,0,0,.1); background: #fff; }
+.popup img { display: block; width: 100%; }
