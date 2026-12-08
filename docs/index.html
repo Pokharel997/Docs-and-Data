@@ -3,216 +3,745 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Download Docs &amp; Data</title>
-<meta name="description" content="Download the Docs & Data desktop app for macOS, Windows and Linux.">
+<title>Docs &amp; Data: every file, one window</title>
+<meta name="description" content="Free desktop app and browser extension for spreadsheets, Word documents, PDFs, slides and data, in tabs. macOS, Windows, Linux, Chrome, Edge, Firefox.">
+<meta property="og:title" content="Docs & Data: every file, one window">
+<meta property="og:description" content="Spreadsheets, Word documents, PDFs, slides and data in tabs, on your desktop and in your browser.">
+<meta property="og:image" content="https://pokharel997.github.io/Docs-and-Data/img/both.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #eef1f4; --panel: #fff; --ink: #1b2530; --muted: #5d6a77; --line: #d4dae0; --hover: #f3f5f8;
-    --accent: #2b59c3; --on-accent: #fff; --code: #f3f5f8; --ok: #0f7b5f;
+    --slate-1: #2c3a48; --slate-2: #18212b; --slate-ink: #f7f6f2; --slate-muted: #aab6c3;
+    --bg: #f4f6f8; --panel: #fff; --panel-2: #f7f9fa; --ink: #1b2530; --muted: #5d6a77; --line: #dde2e7; --hover: #eef2f6;
+    --accent: #2b59c3; --accent-soft: #e8eefb; --on-accent: #fff; --code: #f1f4f7; --ok: #0f7b5f;
+    --csv: #0f7b5f; --doc: #2b59c3; --json: #a96500; --media: #8a3fa0; --pdf: #c2352b; --slides: #c4501b; --archive: #7a5a36; --text: #4f5d6b; --chart: #2a78d6;
     --brand: "Avenir Next", Avenir, "Nunito Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --shadow: 0 24px 60px rgba(8, 12, 18, .18), 0 0 0 1px rgba(0, 0, 0, .06);
+    --w: 1120px;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #141b23; --panel: #1a222c; --ink: #e6eaee; --muted: #98a4b2; --line: #2b3643; --hover: #24303c;
-            --accent: #7aa0f2; --on-accent: #10151a; --code: #111820; --ok: #3fb68e; }
+    :root { --bg: #11171e; --panel: #1a222c; --panel-2: #161e27; --ink: #e6eaee; --muted: #98a4b2; --line: #2b3643; --hover: #222c37;
+            --accent: #7aa0f2; --accent-soft: #1d2a40; --on-accent: #10151a; --code: #0f151b; --ok: #3fb68e;
+            --shadow: 0 24px 60px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .06); }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 var(--brand); background: var(--bg); color: var(--ink); }
-  main { max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; }
-  header { text-align: center; margin-bottom: 28px; }
-  header img { width: 72px; height: 72px; }
-  h1 { font-size: 30px; margin: 10px 0 4px; letter-spacing: -.01em; }
-  h1 .amp { color: var(--accent); }
-  header p { margin: 0; color: var(--muted); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 24px; margin-bottom: 16px; }
-  h2 { font-size: 15px; margin: 0 0 10px; }
-  .step + .step { margin-top: 20px; }
-  .hint { color: var(--muted); font-size: 13px; font-weight: normal; }
-  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
-  .choices button { font: inherit; font-size: 15px; color: var(--ink); background: transparent; border: 1px solid var(--line);
-    border-radius: 10px; padding: 9px 14px; cursor: pointer; text-align: left; }
-  .choices button small { display: block; color: var(--muted); font-size: 12px; }
-  .choices button:hover { background: var(--hover); }
-  .choices button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-  .go { display: block; width: 100%; margin-top: 24px; font: inherit; font-weight: 600; font-size: 17px; padding: 14px;
-    border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); cursor: pointer; text-align: center; text-decoration: none; }
-  .go:hover { filter: brightness(1.08); }
-  .meta { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
-  .done { display: none; margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
-  .done.show { display: block; }
-  .done h3 { margin: 0 0 6px; font-size: 15px; color: var(--ok); }
-  ol { margin: 6px 0 0; padding-left: 20px; }
-  li + li { margin-top: 4px; }
-  .cmd { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
-  .cmd code { flex: 1; font: 13px/1.4 var(--mono); padding: 11px 12px; overflow-x: auto; white-space: nowrap; }
-  .cmd button { font: inherit; font-size: 13px; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0 14px; cursor: pointer; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; font: 16px/1.6 var(--brand); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
   a { color: var(--accent); }
-  .links { text-align: center; font-size: 14px; color: var(--muted); }
-  .hidden { display: none; }
+  img { max-width: 100%; }
+  code, kbd { font-family: var(--mono); font-size: .86em; }
+  kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--panel); }
+  .wrap { max-width: var(--w); margin: 0 auto; padding: 0 24px; }
+  .hidden { display: none !important; }
+
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(24, 33, 43, .86); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid rgba(255,255,255,.07); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .brand { white-space: nowrap; display: flex; align-items: center; gap: 10px; color: var(--slate-ink); text-decoration: none; font-weight: 700; font-size: 17px; }
+  .amp { color: #7aa0f2; }
+  nav ul { display: flex; gap: 22px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+  nav ul a { color: var(--slate-muted); text-decoration: none; font-size: 15px; font-weight: 500; }
+  nav ul a:hover { color: var(--slate-ink); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 600; border: 0; border-radius: 10px; cursor: pointer; text-decoration: none; }
+  .btn.small { padding: 7px 14px; font-size: 14px; background: #7aa0f2; color: #10151a; }
+  .btn.small:hover { background: #93b3f5; }
+  @media (max-width: 720px) { nav ul { display: none; } nav .btn.small { margin-left: auto; } }
+
+  /* hero */
+  .hero { background: radial-gradient(1200px 500px at 50% -10%, #3a4b5d 0%, transparent 60%), linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: var(--slate-ink); padding: 64px 0 0; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+  .hero-grid > *, .show > * { min-width: 0; }
+  @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } }
+  .eyebrow { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .pill { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--slate-muted); border: 1px solid rgba(255,255,255,.1); }
+  .hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.04; letter-spacing: -.025em; margin: 0 0 18px; }
+  .hero .lede { font-size: 19px; color: #cdd6df; margin: 0 0 26px; max-width: 34em; }
+  .types { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; padding: .3em .8em; border-radius: 999px; font-weight: 700; font-size: 12px; letter-spacing: .06em; color: #fff; }
+  .chip.csv { background: var(--csv); } .chip.doc { background: var(--doc); } .chip.pdf { background: var(--pdf); } .chip.json { background: var(--json); }
+  .chip.slides { background: var(--slides); } .chip.media { background: var(--media); } .chip.text { background: var(--text); } .chip.archive { background: var(--archive); } .chip.chart { background: var(--chart); }
+
+  /* download card */
+  .dl { background: var(--panel); color: var(--ink); border-radius: 18px; padding: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .dl h2 { font-size: 20px; margin: 0 0 2px; }
+  .dl .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .q + .q { margin-top: 16px; }
+  .q h3 { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .q h3 span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .choices button { font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; cursor: pointer; text-align: left; transition: border-color .12s, background .12s; }
+  .choices button small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .choices button:hover { background: var(--hover); }
+  .choices button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .go { width: 100%; margin-top: 20px; font-size: 17px; padding: 14px; background: var(--accent); color: var(--on-accent); }
+  .go:hover { filter: brightness(1.08); }
+  .go svg { width: 20px; height: 20px; }
+  .meta { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .done { display: none; margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); font-size: 14px; }
+  .done.show { display: block; }
+  .done h4 { margin: 0 0 4px; font-size: 15px; color: var(--ok); }
+  .done ol { margin: 4px 0 0; padding-left: 20px; }
+  .done li + li { margin-top: 3px; }
+  /* one-line install (recommended) */
+  .one { margin-top: 18px; border: 1.5px solid var(--accent); border-radius: 14px; padding: 16px; background: var(--accent-soft); }
+  .one-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .one-head h3 { margin: 0; font-size: 17px; }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+  .one ol { margin: 6px 0 10px; padding-left: 20px; font-size: 14px; }
+  .one li + li { margin-top: 2px; }
+  .one .cmd { background: var(--panel); border-color: var(--line); }
+  .cmd.big code { font-size: 13.5px; white-space: pre-wrap; word-break: break-all; padding: 13px 14px; }
+  .cmd.big button { background: var(--accent); color: var(--on-accent); border-left: 0; padding: 0 18px; font-size: 14px; }
+  .cmd.big button:hover { filter: brightness(1.08); }
+  .perks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .perks span::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+  .go.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); font-size: 15px; padding: 11px; margin-top: 14px; }
+  .go.secondary:hover { background: var(--hover); filter: none; }
+  /* install section */
+  .installs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 920px) { .installs { grid-template-columns: 1fr; } }
+  .inst { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .inst.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .inst h3 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .inst h3 svg { width: 22px; height: 22px; }
+  .inst .you { margin-left: auto; }
+  .inst ol { margin: 0; padding-left: 20px; font-size: 15px; color: var(--muted); }
+  .inst ol b { color: var(--ink); }
+  .inst li + li { margin-top: 4px; }
+  .inst .does { font-size: 14px; color: var(--muted); margin: auto 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+  .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 20px 0 10px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .cmd { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
+  .cmd code { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.4; padding: 11px 12px; overflow-x: auto; white-space: nowrap; }
+  .cmd button { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0 14px; cursor: pointer; }
+  .hero-shot { margin-top: 56px; }
+  .hero-shot img { display: block; width: 100%; height: auto; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 60px rgba(0,0,0,.35); }
+
+  /* sections */
+  section.band { padding: 88px 0; }
+  section.band.alt { background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .kicker { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h2.title { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 12px; }
+  .intro { color: var(--muted); font-size: 18px; max-width: 40em; margin: 0 0 40px; }
+  .center { text-align: center; } .center .intro { margin-left: auto; margin-right: auto; }
+
+  /* feature showcase */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 28px; }
+  .tabs button { font: inherit; font-weight: 600; font-size: 15px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .tabs button i { width: 9px; height: 9px; border-radius: 50%; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
+  .show { display: grid; grid-template-columns: 340px 1fr; gap: 40px; align-items: center; }
+  @media (max-width: 920px) { .show { grid-template-columns: 1fr; } }
+  .show h3 { font-size: 26px; letter-spacing: -.01em; margin: 10px 0 8px; }
+  .show p { color: var(--muted); margin: 0 0 14px; }
+  .show ul { margin: 0; padding: 0; list-style: none; }
+  .show li { padding: 7px 0 7px 26px; position: relative; border-top: 1px solid var(--line); }
+  .show li::before { content: "✓"; position: absolute; left: 2px; color: var(--ok); font-weight: 700; }
+  .win { border-radius: 12px; overflow: hidden; background: #fff; box-shadow: var(--shadow); }
+  .win .bar { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #e8ecef; border-bottom: 1px solid #d4dae0; }
+  .win .bar b { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; } .win .bar b:nth-child(2) { background: #febc2e; } .win .bar b:nth-child(3) { background: #28c840; }
+  .win .bar span { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: #5d6a77; margin-right: 50px; }
+  .win img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+
+  /* file types + platforms */
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .alt .card { background: var(--panel-2); }
+  .card h3 { margin: 12px 0 4px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card .fmt { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .card .fmt code { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 820px) { .duo { grid-template-columns: 1fr; } }
+  .duo .card { padding: 28px; display: flex; flex-direction: column; }
+  .duo .card h3 { font-size: 22px; margin-top: 4px; }
+  .duo .plat { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .duo ul { padding-left: 20px; margin: 14px 0 20px; }
+  .duo li + li { margin-top: 6px; }
+  .duo .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn.solid { padding: 10px 18px; background: var(--accent); color: var(--on-accent); }
+  .btn.ghost { padding: 10px 18px; background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: var(--hover); }
+
+  /* user guide */
+  .guide { display: grid; grid-template-columns: 220px 1fr; gap: 48px; align-items: start; }
+  @media (max-width: 860px) { .guide { grid-template-columns: 1fr; } .toc { display: none; } }
+  .toc { position: sticky; top: 84px; font-size: 15px; }
+  .toc a { display: block; padding: 6px 12px; border-left: 2px solid var(--line); color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--ink); }
+  .toc a.on { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+  .toc .pdf { margin-top: 18px; border: 0; padding-left: 0; }
+  .g { padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--line); }
+  .g:last-child { border-bottom: 0; margin-bottom: 0; }
+  .g h3 { font-size: 24px; letter-spacing: -.01em; margin: 0 0 6px; display: flex; align-items: center; gap: 12px; }
+  .g h3 .n { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; color: #fff; background: var(--slate-1); flex: none; }
+  .g > p { color: var(--muted); margin: 0 0 18px; }
+  .g .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 680px) { .g .cols { grid-template-columns: 1fr; } }
+  .g .card h4 { margin: 0 0 8px; font-size: 16px; }
+  .g .card ul { margin: 0; padding-left: 18px; font-size: 15px; }
+  .g .card li + li { margin-top: 5px; }
+  .g pre { margin: 10px 0 0; background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font: 13px/1.6 var(--mono); overflow-x: auto; }
+  .tip { margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--accent-soft); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .tbl { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 680px) { .keys { grid-template-columns: 1fr; } }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .seg button { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 14px; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+  /* privacy + footer */
+  .privacy { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: var(--slate-ink); border-radius: 24px; padding: 48px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; }
+  @media (max-width: 760px) { .privacy { grid-template-columns: 1fr; padding: 32px; } }
+  .privacy h2 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.02em; }
+  .privacy p { margin: 0; color: #cdd6df; max-width: 36em; }
+  .privacy .btn { padding: 14px 22px; background: #7aa0f2; color: #10151a; font-size: 16px; }
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
+  footer .links { margin-left: auto; display: flex; flex-wrap: wrap; gap: 18px; }
+  footer a { color: var(--muted); }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <img src="icon.svg" alt="">
-    <h1>Docs <span class="amp">&amp;</span> Data</h1>
-    <p>Every file. One window. Free and open source.</p>
-  </header>
 
-  <section class="card" id="picker">
-    <div class="step">
-      <h2>Which computer is this for? <span class="hint" id="detected"></span></h2>
-      <div class="choices" data-q="os">
-        <button data-v="mac">macOS<small>Apple silicon &amp; Intel</small></button>
-        <button data-v="win">Windows<small>10 and 11, 64-bit</small></button>
-        <button data-v="linux">Linux<small>64-bit (x86_64)</small></button>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="30" height="30"><span>Docs <span class="amp">&amp;</span> Data</span></a>
+    <ul>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#types">File types</a></li>
+      <li><a href="#platforms">Desktop &amp; browser</a></li>
+      <li><a href="#guide">User guide</a></li>
+      <li><a href="https://github.com/Pokharel997/Docs-and-Data">GitHub</a></li>
+    </ul>
+    <a class="btn small" href="#download">Download</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow"><span class="pill">Free &amp; open source</span><span class="pill">macOS · Windows · Linux</span><span class="pill">Chrome · Edge · Firefox</span></div>
+        <h1>Every file.<br>One window.</h1>
+        <p class="lede">Open, edit and save spreadsheets, Word documents, PDFs, slides and data side by side in tabs. Use it as a desktop app, or turn every new browser tab into it.</p>
+        <div class="types">
+          <span class="chip csv">CSV</span><span class="chip csv">XLSX</span><span class="chip doc">DOCX</span><span class="chip pdf">PDF</span>
+          <span class="chip slides">PPTX</span><span class="chip json">JSON</span><span class="chip text">MD</span><span class="chip media">VIDEO</span><span class="chip archive">ZIP</span>
+        </div>
+      </div>
+
+      <div class="dl" id="download">
+        <h2>Get Docs &amp; Data</h2>
+        <p class="sub">Pick your computer. One line in the terminal installs everything.</p>
+
+        <div class="q">
+          <h3>Your computer <span id="detected"></span></h3>
+          <div class="choices" data-q="os">
+            <button data-v="mac">macOS<small>Apple silicon &amp; Intel</small></button>
+            <button data-v="win">Windows<small>10 &amp; 11, 64-bit</small></button>
+            <button data-v="linux">Linux<small>64-bit (x86_64)</small></button>
+          </div>
+        </div>
+        <div class="one">
+          <div class="one-head"><h3>Install in one line</h3><span class="badge">Recommended · fastest</span></div>
+          <ol><li id="open-term"></li><li>Paste this and press <b id="enter-key">Return</b>:</li></ol>
+          <div class="cmd big"><code id="cmd"></code><button class="copy" data-for="cmd" type="button">Copy</button></div>
+          <div class="perks" id="perks"></div>
+        </div>
+
+        <div class="or">or download the installer file</div>
+        <div class="q hidden" id="q-linux">
+          <h3>Your Linux</h3>
+          <div class="choices" data-q="linux">
+            <button data-v="deb">Ubuntu · Debian<small>Mint, Pop!_OS (.deb)</small></button>
+            <button data-v="rpm">Fedora · openSUSE<small>RHEL (.rpm)</small></button>
+            <button data-v="appimage">Other / not sure<small>AppImage</small></button>
+          </div>
+        </div>
+        <div class="q hidden" id="q-win">
+          <h3>Installer</h3>
+          <div class="choices" data-q="win">
+            <button data-v="exe">Standard<small>Recommended, no admin</small></button>
+            <button data-v="msi">MSI<small>IT / managed PCs</small></button>
+          </div>
+        </div>
+
+        <a class="btn go secondary" id="go" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg><span id="go-text">Download</span></a>
+        <div class="meta">Latest version · free · from GitHub Releases</div>
+
+        <div class="done" id="done" role="status">
+          <h4>✓ Your download has started</h4>
+          <div id="next"></div>
+          <div style="margin-top:8px;color:var(--muted)">Didn't start? <a id="retry" href="#">Download again</a>.</div>
+        </div>
+
       </div>
     </div>
 
-    <div class="step hidden" id="q-linux">
-      <h2>Which Linux do you use?</h2>
-      <div class="choices" data-q="linux">
-        <button data-v="deb">Ubuntu, Debian, Mint, Pop!_OS<small>.deb package</small></button>
-        <button data-v="rpm">Fedora, openSUSE, RHEL<small>.rpm package</small></button>
-        <button data-v="appimage">Something else / not sure<small>AppImage, runs anywhere</small></button>
+    <div class="hero-shot"><img src="img/both.jpg" alt="Docs & Data desktop app and browser extension" width="1800" height="1013"></div>
+  </div>
+</header>
+
+<section class="band" id="install">
+  <div class="wrap">
+    <div class="center">
+      <p class="kicker">Install</p>
+      <h2 class="title">One line. Any computer.</h2>
+      <p class="intro">The quickest way to install: copy one command, paste it into a terminal. It picks the right package, sets everything up, and the app keeps itself updated.</p>
+    </div>
+    <div class="installs">
+      <div class="inst" data-os="mac">
+        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.1 2.5-1.8 3.1-.5 7.6 1.2 10.1.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4.2zM14 5.2c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>macOS<span class="badge you hidden">Your system</span></h3>
+        <ol><li>Open <b>Terminal</b>: press <kbd>⌘</kbd> <kbd>Space</kbd>, type <b>Terminal</b>, press Return.</li><li>Paste and press Return:</li></ol>
+        <div class="cmd big"><code id="cmd-mac"></code><button class="copy" data-for="cmd-mac" type="button">Copy</button></div>
+        <p class="does">Copies the app into Applications and opens it, without the “can't be checked” warning. Apple silicon and Intel.</p>
+      </div>
+      <div class="inst" data-os="win">
+        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.4 4.5v7H3zM11.3 4.4 21 3v8.5h-9.7zM3 12.4h7.4v7.1L3 18.5zM11.3 12.4H21V21l-9.7-1.4z"/></svg>Windows<span class="badge you hidden">Your system</span></h3>
+        <ol><li>Open <b>PowerShell</b>: press the <kbd>⊞ Win</kbd> key, type <b>PowerShell</b>, press Enter.</li><li>Paste and press Enter:</li></ol>
+        <div class="cmd big"><code id="cmd-win"></code><button class="copy" data-for="cmd-win" type="button">Copy</button></div>
+        <p class="does">Installs for your user account, no admin needed, and adds Docs &amp; Data to the Start menu. Windows 10 and 11, 64-bit.</p>
+      </div>
+      <div class="inst" data-os="linux">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>Linux<span class="badge you hidden">Your system</span></h3>
+        <ol><li>Open a <b>terminal</b>: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>T</kbd> on most desktops.</li><li>Paste and press Enter:</li></ol>
+        <div class="cmd big"><code id="cmd-linux"></code><button class="copy" data-for="cmd-linux" type="button">Copy</button></div>
+        <p class="does">Detects your distro and installs the <code>.deb</code> (Ubuntu, Debian, Mint), <code>.rpm</code> (Fedora, openSUSE) or AppImage. Asks for your password if a package needs it.</p>
       </div>
     </div>
+  </div>
+</section>
 
-    <div class="step hidden" id="q-win">
-      <h2>Which installer?</h2>
-      <div class="choices" data-q="win">
-        <button data-v="exe">Standard installer<small>Recommended, no admin needed</small></button>
-        <button data-v="msi">MSI package<small>For IT / managed PCs</small></button>
+<section class="band alt" id="features">
+  <div class="wrap">
+    <div class="center">
+      <p class="kicker">Features</p>
+      <h2 class="title">One editor for the files you open every day</h2>
+      <p class="intro">No more jumping between Excel, Word, a PDF reader and a text editor. Every file opens in a tab, coloured by type, and saves straight back to disk.</p>
+    </div>
+    <div class="tabs" role="tablist" id="feat-tabs"></div>
+    <div class="show">
+      <div>
+        <span class="chip" id="feat-chip"></span>
+        <h3 id="feat-title"></h3>
+        <p id="feat-desc"></p>
+        <ul id="feat-list"></ul>
+      </div>
+      <div class="win"><div class="bar"><b></b><b></b><b></b><span id="feat-file"></span></div><img id="feat-img" alt="" width="1600" height="1000"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="types">
+  <div class="wrap">
+    <p class="kicker">File types</p>
+    <h2 class="title">Opens almost everything</h2>
+    <p class="intro">Edit what matters, view the rest. Formats are detected automatically, including files without an extension.</p>
+    <div class="grid">
+      <div class="card"><span class="chip csv">SPREADSHEETS</span><h3>Sheets and tables</h3><p>About 100 formulas, sort, filter, statistics and charts. Excel files keep every sheet and formula.</p><div class="fmt"><code>.csv</code><code>.tsv</code><code>.xlsx</code><code>.jsonl</code><code>.sqlite</code></div></div>
+      <div class="card"><span class="chip doc">DOCUMENTS</span><h3>Word documents</h3><p>Formatted editing, tables and print preview. Export to PDF, Markdown or HTML.</p><div class="fmt"><code>.docx</code><code>.doc</code><code>.rtf</code><code>.odt</code></div></div>
+      <div class="card"><span class="chip pdf">PDF</span><h3>Sign and edit PDFs</h3><p>Signatures, text, pictures, highlights, forms. Reorder, merge and split pages.</p><div class="fmt"><code>.pdf</code></div></div>
+      <div class="card"><span class="chip slides">SLIDES</span><h3>Presentations</h3><p>View slides with speaker notes and present full screen. Export the outline.</p><div class="fmt"><code>.pptx</code></div></div>
+      <div class="card"><span class="chip json">DATA &amp; TEXT</span><h3>Data and code</h3><p>Tree views, queries, validation and live Markdown and HTML preview.</p><div class="fmt"><code>.json</code><code>.md</code><code>.html</code><code>.yaml</code><code>.xml</code><code>.txt</code></div></div>
+      <div class="card"><span class="chip media">MEDIA &amp; ARCHIVES</span><h3>Video, audio, zips</h3><p>Play with subtitles and A–B repeat. Browse archives like folders and extract.</p><div class="fmt"><code>.mp4</code><code>.mp3</code><code>.png</code><code>.zip</code><code>.tar.gz</code></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="platforms">
+  <div class="wrap">
+    <div class="center">
+      <p class="kicker">Desktop &amp; browser</p>
+      <h2 class="title">Start in the browser, finish in the app</h2>
+      <p class="intro">Use either one, or both together. <b>Open in app</b> carries a browser tab over to the desktop.</p>
+    </div>
+    <div class="duo">
+      <div class="card">
+        <span class="plat">macOS · Windows · Linux</span>
+        <h3>Desktop app</h3>
+        <p>Open files and whole folders, edit them in tabs and save straight back to disk, with automatic backups.</p>
+        <ul>
+          <li>Folder sidebar, plus search inside every file</li>
+          <li>Compare two files, or any two tabs side by side</li>
+          <li>Version history and session restore</li>
+          <li>Renames on disk are followed automatically</li>
+          <li>Updates itself</li>
+        </ul>
+        <div class="actions"><a class="btn solid" href="#download">Download the app</a></div>
+      </div>
+      <div class="card">
+        <span class="plat">Chrome · Edge · Brave · Firefox · Vivaldi · Arc</span>
+        <h3>Browser extension</h3>
+        <p>Every new tab becomes Docs &amp; Data, and files open as you meet them while browsing.</p>
+        <ul>
+          <li>Finished downloads (CSV, Excel, Word, PDF, JSON) open automatically</li>
+          <li>Local <code>file://</code> files and folders open in the editor</li>
+          <li>Paste a Google Docs or Sheets link to open it</li>
+          <li>Right-click a link → Open in Docs &amp; Data, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd></li>
+        </ul>
+        <div class="actions">
+          <a class="btn ghost" href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension.zip">Chrome / Edge / Brave</a>
+          <a class="btn ghost" href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension-firefox.zip">Firefox</a>
+          <a class="btn ghost" href="#g-ext">How to install</a>
+        </div>
       </div>
     </div>
+  </div>
+</section>
 
-    <a class="go" id="go" href="#">Download</a>
-    <div class="meta" id="meta"></div>
+<section class="band" id="guide">
+  <div class="wrap">
+    <p class="kicker">User guide</p>
+    <h2 class="title">Get going in five minutes</h2>
+    <p class="intro">The essentials in one place. Lost in the app? Press <kbd class="mod">⌘</kbd>+<kbd>K</kbd> and type what you want to do.</p>
 
-    <div class="done" id="done">
-      <h3>✓ Your download has started</h3>
-      <div id="next"></div>
-      <p class="hint" style="margin:10px 0 0">Didn't start? <a id="retry" href="#">Click here</a>.</p>
+    <div class="guide">
+      <aside class="toc" id="toc">
+        <a href="#g-start">1 · Getting started</a>
+        <a href="#g-files">2 · Files, folders &amp; tabs</a>
+        <a href="#g-sheets">3 · Spreadsheets</a>
+        <a href="#g-docs">4 · Documents &amp; PDFs</a>
+        <a href="#g-more">5 · More file types</a>
+        <a href="#g-ext">6 · Browser extension</a>
+        <a href="#g-keys">7 · Shortcuts</a>
+        <a href="#g-help">8 · Troubleshooting</a>
+        <a class="pdf" href="https://github.com/Pokharel997/Docs-and-Data/raw/main/marketing/user-guide.pdf">↓ Full guide (PDF)</a>
+      </aside>
+
+      <div>
+        <div class="g" id="g-start">
+          <h3><span class="n">1</span>Getting started</h3>
+          <p>Install with the <a href="#install">one-line command</a> (or the installer file). Then open Docs &amp; Data from Applications, the Start menu or your app launcher.</p>
+          <div class="cols">
+            <div class="card"><h4>The window at a glance</h4><ul>
+              <li><b>Sidebar</b>: folders you opened. Filter names, or switch to <b>In files</b> to search contents.</li>
+              <li><b>Tabs</b>: one per file, coloured by type. Drag to reorder; right-click for more.</li>
+              <li><b>Toolbar</b>: tools for the file type in the active tab.</li>
+              <li><b>Save</b>: writes back into the original file.</li>
+            </ul></div>
+            <div class="card"><h4>First steps</h4><ul>
+              <li>Drag a file onto the window, or press <kbd class="mod">⌘</kbd>+<kbd>O</kbd>.</li>
+              <li>Open a whole folder with <kbd class="mod">⌘</kbd>+<kbd>⇧</kbd>+<kbd>O</kbd>.</li>
+              <li>Make a new spreadsheet or document from the <b>New tab</b> page (<kbd class="mod">⌘</kbd>+<kbd>T</kbd>).</li>
+              <li>Pick light or dark in <b>Settings → Theme</b>.</li>
+            </ul></div>
+          </div>
+        </div>
+
+        <div class="g" id="g-files">
+          <h3><span class="n">2</span>Files, folders &amp; tabs</h3>
+          <p>Open as many files as you like; the first opens at once and the rest load when you click their tab, so the app stays quick.</p>
+          <div class="cols">
+            <div class="card"><h4>Folders and tabs</h4><ul>
+              <li>Right-click a file in the sidebar to create, rename or delete.</li>
+              <li><b>In files</b> searches inside PDF, Word, Excel, PowerPoint and SQLite too.</li>
+              <li><b>Side by side</b>: click ◫ in the tab bar to show two tabs.</li>
+              <li>Renamed in Finder or a terminal? The tab follows the file.</li>
+            </ul></div>
+            <div class="card"><h4>Saving and backups</h4><ul>
+              <li><kbd class="mod">⌘</kbd>+<kbd>S</kbd> saves into the original; <kbd class="mod">⌘</kbd>+<kbd>⇧</kbd>+<kbd>S</kbd> saves a copy.</li>
+              <li>Each save keeps the previous version: right-click a tab → <b>Version history…</b></li>
+              <li>Edited by another app? Unchanged tabs reload; edited tabs ask first.</li>
+              <li>Unsaved work and open tabs come back next time.</li>
+            </ul></div>
+          </div>
+        </div>
+
+        <div class="g" id="g-sheets">
+          <h3><span class="n">3</span>Spreadsheets</h3>
+          <p>CSV, TSV, Excel, JSONL, and SQLite (read-only, each table as a sheet).</p>
+          <div class="cols">
+            <div class="card"><h4>Edit and calculate</h4><ul>
+              <li>Click a cell and type. <b>+ Row</b> and <b>+ Column</b> add more.</li>
+              <li>The status bar shows the sum and average of a selection.</li>
+              <li>Paste tables from Excel, Google Sheets, Word or web pages.</li>
+              <li>Start a cell with <code>=</code> for about 100 functions:</li>
+            </ul>
+<pre>=SUM(B2:B9)
+=IF(D2&gt;1000,"High","Low")
+=VLOOKUP(A2,Prices!A:B,2,FALSE)</pre></div>
+            <div class="card"><h4>Column ▾ menu</h4><ul>
+              <li><b>Sort and filter</b>: type text, <code>=x</code>, <code>&gt;10</code> or <code>empty</code>.</li>
+              <li><b>Statistics</b>: count, sum, average, min, max.</li>
+              <li><b>Chart</b>: bar or line, grouped by any column.</li>
+              <li>Remove duplicates, split into tabs or sheets.</li>
+              <li><b>Tools</b> saves as Excel, CSV, TSV, JSON or JSONL.</li>
+            </ul></div>
+          </div>
+        </div>
+
+        <div class="g" id="g-docs">
+          <h3><span class="n">4</span>Documents &amp; PDFs</h3>
+          <p>Edit Word documents with formatting, and sign or mark up PDFs without another app.</p>
+          <div class="cols">
+            <div class="card"><h4><span class="chip doc">DOCX</span>&nbsp; Word documents</h4><ul>
+              <li>Select text for the floating bar: style, bold, colour, lists, links.</li>
+              <li><b>Table</b> inserts ready-made layouts.</li>
+              <li><b>Print preview</b> (<kbd class="mod">⌘</kbd>+<kbd>P</kbd>): Letter, A4 or Legal, margins, page numbers.</li>
+              <li><b>Export</b> to PDF, Markdown, HTML or text.</li>
+            </ul></div>
+            <div class="card"><h4><span class="chip pdf">PDF</span>&nbsp; Sign and edit</h4><ul>
+              <li><b>Signature ▾ → New signature…</b>: draw, type or import one, then click the page.</li>
+              <li>Add text, pictures, drawings, white-out or highlights.</li>
+              <li><b>Organise pages</b>: reorder, rotate, delete, extract, split.</li>
+              <li><b>Combine into PDF</b> (New tab page) merges PDFs and pictures.</li>
+            </ul></div>
+          </div>
+        </div>
+
+        <div class="g" id="g-more">
+          <h3><span class="n">5</span>More file types &amp; compare</h3>
+          <div class="tbl"><table>
+            <tr><th style="width:110px">Type</th><th>What you can do</th></tr>
+            <tr><td><span class="chip json">JSON</span></td><td>Validate and format, tree view, queries like <code>users[?age&gt;30].email</code>, open as a table.</td></tr>
+            <tr><td><span class="chip text">TEXT</span></td><td>Markdown and HTML live preview, XML and YAML tree view, subtitles (SRT → VTT).</td></tr>
+            <tr><td><span class="chip slides">PPTX</span></td><td>Slides with notes; <b>▶ Present</b> (<kbd>F5</kbd>); export the outline; print to PDF.</td></tr>
+            <tr><td><span class="chip media">MEDIA</span></td><td>Video and audio with subtitles, A–B repeat, save a frame. Paste a YouTube or Vimeo link.</td></tr>
+            <tr><td><span class="chip archive">ZIP</span></td><td>Browse <code>.zip</code> and <code>.tar.gz</code> like a folder, preview and extract.</td></tr>
+          </table></div>
+          <div class="tip"><b>Compare two files</b>: New tab page → <b>Compare two files</b>, or right-click a tab → <b>Compare with…</b> Changed lines are yellow, added green, removed red.</div>
+        </div>
+
+        <div class="g" id="g-ext">
+          <h3><span class="n">6</span>Browser extension</h3>
+          <p>Edits everything the desktop app does, right in your browser.</p>
+          <div class="cols">
+            <div class="card"><h4>Install</h4><ul>
+              <li><b>Chrome, Edge, Brave</b>: download and unzip <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension.zip">the extension</a>, open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the folder.</li>
+              <li><b>Firefox</b>: download <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension-firefox.zip">the Firefox zip</a>, open <code>about:debugging</code> → <b>This Firefox</b> → <b>Load Temporary Add-on</b>.</li>
+              <li>Then turn on <b>Allow access to file URLs</b> (extension → Details) so downloads and local files open.</li>
+            </ul></div>
+            <div class="card"><h4>Use it</h4><ul>
+              <li>Every new tab is the Docs &amp; Data home page.</li>
+              <li>Supported downloads open when they finish (or ask first; your choice in the toolbar menu).</li>
+              <li><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> or the toolbar button opens the current tab.</li>
+              <li><b>Open in app</b>, next to Save, carries on in the desktop app.</li>
+            </ul></div>
+          </div>
+        </div>
+
+        <div class="g" id="g-keys">
+          <h3><span class="n">7</span>Keyboard shortcuts</h3>
+          <div class="seg" id="seg"><button data-k="mac">Mac</button><button data-k="pc">Windows &amp; Linux</button></div>
+          <div class="keys">
+            <div class="tbl"><table id="keys-a"></table></div>
+            <div class="tbl"><table id="keys-b"></table></div>
+          </div>
+        </div>
+
+        <div class="g" id="g-help">
+          <h3><span class="n">8</span>Troubleshooting</h3>
+          <div class="tbl"><table>
+            <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
+            <tr><td>macOS says the app can't be checked</td><td>System Settings → Privacy &amp; Security → <b>Open Anyway</b>. The one-line installer avoids this.</td></tr>
+            <tr><td>Windows SmartScreen warning</td><td>Click <b>More info → Run anyway</b>.</td></tr>
+            <tr><td>Downloads don't open in the browser</td><td>Turn on <b>Allow access to file URLs</b> for the extension, and check <b>Open finished downloads</b> in its toolbar menu.</td></tr>
+            <tr><td><b>Open in app</b> does nothing</td><td>Install the desktop app and open it once, then reload the extension.</td></tr>
+            <tr><td>A tab says “moved, renamed or deleted”</td><td>Use <b>Save as…</b> to keep your copy, or reopen it from its new place.</td></tr>
+            <tr><td><code>.doc</code> / <code>.odt</code> won't open on Linux</td><td>Install LibreOffice.</td></tr>
+            <tr><td>PDF opens but won't save</td><td>It's password-protected. Save a copy without the password first.</td></tr>
+            <tr><td>AppImage won't start</td><td>Install FUSE 2 (<code>libfuse2</code> or <code>fuse2</code>), or use the <code>.deb</code> / <code>.rpm</code>.</td></tr>
+          </table></div>
+          <p style="margin-top:16px;color:var(--muted)">Still stuck? <a href="https://github.com/Pokharel997/Docs-and-Data/issues">Open an issue</a> with your system, browser and the file type.</p>
+        </div>
+      </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="card">
-    <h2>Or install with one command <span class="hint">(handles everything, including updates)</span></h2>
-    <p class="hint" id="cmd-label" style="margin:0 0 8px"></p>
-    <div class="cmd"><code id="cmd"></code><button id="copy">Copy</button></div>
-  </section>
+<section class="band">
+  <div class="wrap">
+    <div class="privacy">
+      <div>
+        <h2>Your files stay yours</h2>
+        <p>Files are opened and saved on your computer. Nothing is uploaded unless you choose to send a file to Google Drive. Free software under the GPL-3.0.</p>
+      </div>
+      <a class="btn" href="#download">Download free</a>
+    </div>
+  </div>
+</section>
 
-  <section class="card">
-    <h2>Browser extension <span class="hint">Chrome, Edge, Brave, Firefox</span></h2>
-    <p style="margin:0">Every new tab becomes Docs &amp; Data, and downloaded files open as you meet them.
-      Get <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension.zip">Chrome / Edge / Brave</a>
-      or <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension-firefox.zip">Firefox</a>
-      — see the <a href="https://github.com/Pokharel997/Docs-and-Data#get-started">install steps</a>.</p>
-  </section>
-
-  <p class="links">
-    <a href="https://github.com/Pokharel997/Docs-and-Data">GitHub</a> ·
-    <a href="https://github.com/Pokharel997/Docs-and-Data/releases">All releases</a> ·
-    <a href="https://github.com/Pokharel997/Docs-and-Data/raw/main/marketing/install-guide.pdf">Install guide</a> ·
-    <a href="https://github.com/Pokharel997/Docs-and-Data/issues">Report a problem</a>
-  </p>
-</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top" style="color:var(--ink)"><img src="icon.svg" alt="" width="26" height="26"><span>Docs <span class="amp" style="color:var(--accent)">&amp;</span> Data</span></a>
+    <div class="links">
+      <a href="https://github.com/Pokharel997/Docs-and-Data">GitHub</a>
+      <a href="https://github.com/Pokharel997/Docs-and-Data/releases">All releases</a>
+      <a href="https://github.com/Pokharel997/Docs-and-Data/raw/main/marketing/install-guide.pdf">Install guide (PDF)</a>
+      <a href="https://github.com/Pokharel997/Docs-and-Data/raw/main/marketing/user-guide.pdf">User guide (PDF)</a>
+      <a href="https://github.com/Pokharel997/Docs-and-Data/blob/main/docs/REFERENCE.md">Full reference</a>
+      <a href="https://github.com/Pokharel997/Docs-and-Data/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/Pokharel997/Docs-and-Data/issues">Report a problem</a>
+    </div>
+  </div>
+</footer>
 
 <script>
 (() => {
+  const $ = (id) => document.getElementById(id);
   const REPO = 'Pokharel997/Docs-and-Data';
   const DL = `https://github.com/${REPO}/releases/latest/download/`;
   const RAW = `https://raw.githubusercontent.com/${REPO}/main/`;
+
+  /* ---------- download picker ---------- */
   const FILES = {
-    mac: { file: 'DocsAndData-macos.dmg', label: 'macOS (.dmg)' },
-    exe: { file: 'DocsAndData-windows-x64-setup.exe', label: 'Windows installer (.exe)' },
+    mac: { file: 'DocsAndData-macos.dmg', label: 'macOS' },
+    exe: { file: 'DocsAndData-windows-x64-setup.exe', label: 'Windows' },
     msi: { file: 'DocsAndData-windows-x64.msi', label: 'Windows (.msi)' },
     deb: { file: 'DocsAndData-linux-amd64.deb', label: 'Linux (.deb)' },
     rpm: { file: 'DocsAndData-linux-x86_64.rpm', label: 'Linux (.rpm)' },
     appimage: { file: 'DocsAndData-linux-x86_64.AppImage', label: 'Linux (AppImage)' },
   };
   const NEXT = {
-    mac: `<ol><li>Open <b>DocsAndData-macos.dmg</b> from your Downloads.</li>
-          <li>Drag <b>Docs &amp; Data</b> into <b>Applications</b>.</li>
-          <li>First launch: if macOS says it can't be checked, open System Settings → Privacy &amp; Security → <b>Open Anyway</b>.
-              (The one-line command below skips this.)</li></ol>`,
-    exe: `<ol><li>Run <b>DocsAndData-windows-x64-setup.exe</b> from your Downloads.</li>
-          <li>If SmartScreen appears, click <b>More info → Run anyway</b>.</li>
-          <li>Open Docs &amp; Data from the Start menu.</li></ol>`,
-    msi: `<ol><li>Run <b>DocsAndData-windows-x64.msi</b> from your Downloads.</li>
-          <li>If SmartScreen appears, click <b>More info → Run anyway</b>.</li></ol>`,
-    deb: `<ol><li>Double-click the file to open it in Software, then <b>Install</b>; or in a terminal:<br>
-          <code>sudo apt install ~/Downloads/DocsAndData-linux-amd64.deb</code></li></ol>`,
-    rpm: `<ol><li>Double-click the file to install it; or in a terminal:<br>
-          <code>sudo dnf install ~/Downloads/DocsAndData-linux-x86_64.rpm</code></li></ol>`,
-    appimage: `<ol><li>Make it runnable: <code>chmod +x ~/Downloads/DocsAndData-linux-x86_64.AppImage</code></li>
-          <li>Double-click it to start. (Needs FUSE 2: package <code>libfuse2</code> or <code>fuse2</code>.)</li></ol>`,
+    mac: `<ol><li>Open <b>DocsAndData-macos.dmg</b> from Downloads.</li><li>Drag <b>Docs &amp; Data</b> into <b>Applications</b>.</li>
+          <li>If macOS says it can't be checked: System Settings → Privacy &amp; Security → <b>Open Anyway</b>.</li></ol>`,
+    exe: `<ol><li>Run <b>DocsAndData-windows-x64-setup.exe</b> from Downloads.</li><li>If SmartScreen appears: <b>More info → Run anyway</b>.</li><li>Open Docs &amp; Data from the Start menu.</li></ol>`,
+    msi: `<ol><li>Run <b>DocsAndData-windows-x64.msi</b> from Downloads.</li><li>If SmartScreen appears: <b>More info → Run anyway</b>.</li></ol>`,
+    deb: `<ol><li>Double-click the file and choose <b>Install</b>, or run<br><code>sudo apt install ~/Downloads/DocsAndData-linux-amd64.deb</code></li></ol>`,
+    rpm: `<ol><li>Double-click the file to install, or run<br><code>sudo dnf install ~/Downloads/DocsAndData-linux-x86_64.rpm</code></li></ol>`,
+    appimage: `<ol><li><code>chmod +x ~/Downloads/DocsAndData-linux-x86_64.AppImage</code></li><li>Double-click it to start (needs <code>libfuse2</code>).</li></ol>`,
   };
-  const CMDS = {
-    unix: { label: 'Paste into Terminal (macOS, Linux):', cmd: `curl -fsSL ${RAW}install.sh | sh` },
-    win: { label: 'Paste into PowerShell (Windows):', cmd: `irm ${RAW}install.ps1 | iex` },
+  const UNIX = `curl -fsSL ${RAW}install.sh | sh`, WIN = `irm ${RAW}install.ps1 | iex`;
+  const ONE = {
+    mac: { cmd: UNIX, enter: 'Return', open: 'Open <b>Terminal</b>: press <kbd>⌘</kbd> <kbd>Space</kbd>, type <b>Terminal</b>, press Return.',
+           perks: ['Goes into Applications', 'No security warning', 'Updates itself'] },
+    win: { cmd: WIN, enter: 'Enter', open: 'Open <b>PowerShell</b>: press the <kbd>⊞ Win</kbd> key, type <b>PowerShell</b>, press Enter.',
+           perks: ['No admin needed', 'Start menu entry', 'Updates itself'] },
+    linux: { cmd: UNIX, enter: 'Enter', open: 'Open a <b>terminal</b>: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>T</kbd> on most desktops.',
+           perks: ['Picks .deb, .rpm or AppImage', 'Adds a menu entry', 'Updates itself'] },
   };
+  $('cmd-mac').textContent = $('cmd-linux').textContent = UNIX;
+  $('cmd-win').textContent = WIN;
 
-  // Best guess from the browser; the user can change any answer.
+  // Best guess from the browser; every answer can be changed.
   const ua = navigator.userAgent;
   const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const sys = plat + ' ' + ua;
   const mobile = /Android|iPhone|iPad|iPod/i.test(ua);
-  let os = /Win/i.test(plat + ua) ? 'win' : /Mac/i.test(plat + ua) && !mobile ? 'mac' : /Linux|X11|CrOS/i.test(plat + ua) && !mobile ? 'linux' : 'mac';
-  const detected = !mobile && /Win|Mac|Linux|X11/i.test(plat + ua);
-  const state = {
-    os,
-    linux: /Fedora|Red Hat|SUSE|CentOS/i.test(ua) ? 'rpm' : /Ubuntu|Debian|Mint/i.test(ua) ? 'deb' : 'deb',
-    win: 'exe',
-  };
-  const params = new URLSearchParams(location.search);
-  if (['mac', 'win', 'linux'].includes(params.get('os'))) state.os = params.get('os');  // e.g. ?os=linux
+  const guess = /Win/i.test(sys) ? 'win' : /Linux|X11|CrOS/i.test(sys) && !mobile ? 'linux' : 'mac';
+  const state = { os: guess, linux: /Fedora|Red Hat|SUSE|CentOS/i.test(ua) ? 'rpm' : 'deb', win: 'exe' };
+  const p = new URLSearchParams(location.search).get('os');
+  if (['mac', 'win', 'linux'].includes(p)) state.os = p;  // e.g. ?os=linux
+  $('detected').textContent = mobile ? '· it\'s a desktop app, pick the computer to install on' : '· detected from your browser';
 
-  const $ = (id) => document.getElementById(id);
-  if (detected) $('detected').textContent = '— we guessed from your browser';
-  if (mobile) $('detected').textContent = '— Docs & Data is a desktop app; pick the computer to install on';
-
-  function key() { return state.os === 'win' ? state.win : state.os === 'linux' ? state.linux : 'mac'; }
-
+  const key = () => (state.os === 'win' ? state.win : state.os === 'linux' ? state.linux : 'mac');
   function render() {
-    document.querySelectorAll('.choices').forEach((group) => {
-      const q = group.dataset.q;
-      group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(state[q] === b.dataset.v)));
-    });
+    document.querySelectorAll('.choices').forEach((g) =>
+      g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(state[g.dataset.q] === b.dataset.v))));
     $('q-linux').classList.toggle('hidden', state.os !== 'linux');
     $('q-win').classList.toggle('hidden', state.os !== 'win');
-    const f = FILES[key()];
-    $('go').href = DL + f.file;
-    $('go').textContent = `Download for ${f.label}`;
-    $('meta').textContent = 'Latest version · free · from GitHub Releases';
-    $('retry').href = DL + f.file;
-    $('next').innerHTML = NEXT[key()];
-    const c = state.os === 'win' ? CMDS.win : CMDS.unix;
-    $('cmd-label').textContent = c.label;
-    $('cmd').textContent = c.cmd;
+    const k = key(), url = DL + FILES[k].file;
+    $('go').href = $('retry').href = url;
+    $('go-text').textContent = `Download for ${FILES[k].label}`;
+    $('next').innerHTML = NEXT[k];
+    const o = ONE[state.os];
+    $('cmd').textContent = o.cmd;
+    $('open-term').innerHTML = o.open;
+    $('enter-key').textContent = o.enter;
+    $('perks').innerHTML = o.perks.map((t) => `<span>${t}</span>`).join('');
+    document.querySelectorAll('.inst').forEach((c) => {
+      const mine = c.dataset.os === state.os;
+      c.classList.toggle('on', mine); c.querySelector('.you').classList.toggle('hidden', !mine);
+    });
     $('done').classList.remove('show');
   }
-
-  document.querySelectorAll('.choices').forEach((group) => {
-    group.addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      state[group.dataset.q] = b.dataset.v;
-      render();
-    });
-  });
-
-  // The link points straight at the file, so the download starts in place; then show the next steps.
+  document.querySelectorAll('.choices').forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    state[g.dataset.q] = b.dataset.v; render();
+  }));
+  // The link points straight at the file, so the download starts in place; then show what to do next.
   $('go').addEventListener('click', () => setTimeout(() => $('done').classList.add('show'), 150));
-
-  $('copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText($('cmd').textContent); $('copy').textContent = 'Copied'; }
-    catch { getSelection().selectAllChildren($('cmd')); $('copy').textContent = 'Press ⌘/Ctrl+C'; }
-    setTimeout(() => ($('copy').textContent = 'Copy'), 1800);
-  });
-
+  document.querySelectorAll('button.copy').forEach((btn) => btn.addEventListener('click', async () => {
+    const code = $(btn.dataset.for);
+    try { await navigator.clipboard.writeText(code.textContent); btn.textContent = 'Copied ✓'; }
+    catch { getSelection().selectAllChildren(code); btn.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => (btn.textContent = 'Copy'), 1800);
+  }));
   render();
+
+  /* ---------- feature showcase ---------- */
+  const FEATS = [
+    { id: 'sheet', tab: 'Spreadsheets', color: 'csv', chip: 'CSV · XLSX', img: 'sheet-light', file: 'Budget 2026.csv',
+      title: 'Spreadsheets that open instantly',
+      desc: 'CSV and Excel files with real formulas, without waiting for an office suite to start.',
+      list: ['About 100 formulas: maths, lookup, text, dates', 'Sort, filter, remove duplicates', 'Statistics for any column', 'Saves Excel with every sheet and formula'] },
+    { id: 'doc', tab: 'Documents', color: 'doc', chip: 'DOCX', img: 'doc-light', file: 'Launch plan.docx',
+      title: 'Word documents, formatted',
+      desc: 'Edit .docx with headings, lists, tables and links, then print or export.',
+      list: ['Floating format bar', 'Ready-made table layouts', 'Print preview with page sizes and numbers', 'Export to PDF, Markdown or HTML'] },
+    { id: 'pdf', tab: 'PDFs', color: 'pdf', chip: 'PDF', img: 'pdf-light', file: 'Signed NDA.pdf',
+      title: 'Sign and fill PDFs',
+      desc: 'Add your signature, text and pictures, fill forms and rearrange pages.',
+      list: ['Draw, type or import a signature', 'Highlight, white-out and draw', 'Reorder, rotate, split and merge pages', 'Fill in form fields'] },
+    { id: 'compare', tab: 'Compare', color: 'text', chip: 'DIFF', img: 'compare-light', file: 'Agreement v1.txt ↔ Agreement v2.txt',
+      title: 'See exactly what changed',
+      desc: 'Put two files in one tab and step through every difference.',
+      list: ['Changed, added and removed lines in colour', 'Jump between changes', 'Works for any text-based file', 'Or show any two tabs side by side'] },
+    { id: 'chart', tab: 'Charts', color: 'chart', chip: 'CHART', img: 'chart-light', file: 'Sales.csv · chart',
+      title: 'Charts in two clicks',
+      desc: 'Pick a column, choose Chart, and group by anything.',
+      list: ['Bar and line charts', 'Count, sum, average, largest, smallest', 'Hover for exact values', 'Save as PNG or SVG, or put into a document'] },
+    { id: 'json', tab: 'JSON & data', color: 'json', chip: 'JSON', img: 'json-dark', file: 'orders.json',
+      title: 'Data you can actually read',
+      desc: 'Tree views and queries for JSON, plus YAML, XML and Markdown previews.',
+      list: ['Validate and format', 'Queries like users[?age>30].email', 'Find a key anywhere', 'Open JSON arrays as a table'] },
+  ];
+  const tabs = $('feat-tabs');
+  FEATS.forEach((f) => {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'tab'); b.dataset.id = f.id;
+    b.innerHTML = `<i style="background:var(--${f.color})"></i>${f.tab}`;
+    tabs.append(b);
+    new Image().src = `img/${f.img}.jpg`;  // preload
+  });
+  function showFeat(id) {
+    const f = FEATS.find((x) => x.id === id);
+    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.id === id)));
+    $('feat-chip').className = `chip ${f.color}`; $('feat-chip').textContent = f.chip;
+    $('feat-title').textContent = f.title; $('feat-desc').textContent = f.desc;
+    $('feat-list').innerHTML = ''; f.list.forEach((t) => { const li = document.createElement('li'); li.textContent = t; $('feat-list').append(li); });
+    $('feat-file').textContent = f.file;
+    $('feat-img').src = `img/${f.img}.jpg`; $('feat-img').alt = `${f.tab} in Docs & Data`;
+  }
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showFeat(b.dataset.id); });
+  showFeat('sheet');
+
+  /* ---------- shortcuts (Mac or Ctrl) ---------- */
+  const KEYS = [
+    ['Command palette', 'M K'], ['New tab', 'M T'], ['New spreadsheet', 'M N'], ['Open file', 'M O'], ['Open folder', 'M ⇧ O'],
+    ['Save', 'M S'], ['Save as', 'M ⇧ S'], ['Export', 'M E'], ['Print preview', 'M P'],
+    ['Close tab', 'M W'], ['Find & replace', 'M F'], ['Undo / redo', 'M Z / M ⇧ Z'], ['Next tab', 'M ⇧ ]'],
+    ['Toggle sidebar', 'M \\'], ['Switch theme', 'M ⇧ D'], ['Present slides', 'F5'], ['Extension: open this tab', 'Alt ⇧ D'],
+  ];
+  const kbd = (combo, mac) => combo.split(' / ').map((c) => c.split(' ').map((k) => {
+    const label = k === 'M' ? (mac ? '⌘' : 'Ctrl') : k === '⇧' ? (mac ? '⇧' : 'Shift') : k;
+    return `<kbd>${label.replace('&', '&amp;')}</kbd>`;
+  }).join(mac ? '' : '+')).join(' / ');
+  function renderKeys(mode) {
+    const mac = mode === 'mac', half = Math.ceil(KEYS.length / 2);
+    const rows = (list) => `<tr><th>Action</th><th>Keys</th></tr>` + list.map(([a, k]) => `<tr><td>${a.replace('&', '&amp;')}</td><td>${kbd(k, mac)}</td></tr>`).join('');
+    $('keys-a').innerHTML = rows(KEYS.slice(0, half)); $('keys-b').innerHTML = rows(KEYS.slice(half));
+    $('seg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === mode)));
+    document.querySelectorAll('kbd.mod').forEach((k) => (k.textContent = mac ? '⌘' : 'Ctrl'));
+  }
+  $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) renderKeys(b.dataset.k); });
+  renderKeys(guess === 'mac' && !mobile ? 'mac' : 'pc');
+
+  /* ---------- guide table of contents: highlight the section in view ---------- */
+  const links = [...document.querySelectorAll('#toc a[href^="#g-"]')];
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (en.isIntersecting) links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+  }), { rootMargin: '-30% 0px -60% 0px' });
+  links.forEach((a) => io.observe(document.querySelector(a.getAttribute('href'))));
 })();
 </script>
 </body>
