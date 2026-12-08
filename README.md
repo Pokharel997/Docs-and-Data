@@ -42,7 +42,7 @@ Open files and whole folders, edit them in tabs, and save straight back to disk 
 
 ## Browser extension
 
-**Chrome · Edge · Brave · Vivaldi · Arc**
+**Chrome · Edge · Firefox · Brave · Vivaldi · Arc**
 
 Every new tab becomes Docs & Data, and files open as you meet them.
 
@@ -66,12 +66,27 @@ Every new tab becomes Docs & Data, and files open as you meet them.
 
 ## Get started
 
+**Linux and macOS**: paste into a terminal
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/install.sh | sh
+```
+
+**Windows**: paste into PowerShell
+
+```powershell
+irm https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/install.ps1 | iex
+```
+
+The app updates itself after that. You can also download a file yourself:
+
 | | |
 |---|---|
-| **Linux** | Download the `.deb`, `.rpm` or `.AppImage` from [Releases](https://github.com/Pokharel997/Docs-and-Data/releases) |
-| **Windows** | Download the `.msi` from [Releases](https://github.com/Pokharel997/Docs-and-Data/releases) |
-| **macOS** | Build it: `bash app/build.sh --install` |
-| **Browser** | Download `data-docs-extension.zip`, then `chrome://extensions` → Developer mode → Load unpacked |
+| **Linux** | [`.deb`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-linux-amd64.deb) (Ubuntu, Debian, Mint) · [`.rpm`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-linux-x86_64.rpm) (Fedora, openSUSE) · [`.AppImage`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-linux-x86_64.AppImage) (any) |
+| **Windows** | [Installer `.exe`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-windows-x64-setup.exe) · [`.msi`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-windows-x64.msi) |
+| **macOS** | [`.dmg`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-macos.dmg) (Apple silicon and Intel). If macOS blocks it the first time: System Settings → Privacy & Security → **Open Anyway**. The one-line installer avoids this |
+| **Chrome, Edge, Brave** | [`DocsAndData-extension.zip`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension.zip): unzip, open `chrome://extensions`, turn on Developer mode, then Load unpacked |
+| **Firefox** | [`DocsAndData-extension-firefox.zip`](https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension-firefox.zip): open `about:debugging` → This Firefox → Load Temporary Add-on |
 | **Try it now** | Open `web/index.html` in a browser |
 
 Step-by-step instructions are in the [Install guide](marketing/install-guide.pdf). Building from source, every feature and the code layout are in the [Full reference](docs/REFERENCE.md).
@@ -79,3 +94,9 @@ Step-by-step instructions are in the [Install guide](marketing/install-guide.pdf
 ## Your files stay yours
 
 Files are opened and saved on your computer. Nothing is uploaded unless you choose to send a file to Google Drive.
+
+## License
+
+Docs & Data is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE). You may use, study, share and change it. If you distribute a copy or a changed version, it must stay under the same licence, with its source code available.
+
+It includes [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0) and [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

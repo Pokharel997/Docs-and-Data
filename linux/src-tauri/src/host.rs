@@ -1,7 +1,7 @@
 //! Native messaging helper for the browser extension.
 //!
 //! Chrome/Edge/Brave start this same binary with the extension's origin as an argument
-//! (`chrome-extension://<id>/`) and talk to it over stdin/stdout: every message is a
+//! (`chrome-extension://<id>/`), Firefox with the extension's ID, and talk to it over stdin/stdout: every message is a
 //! 4-byte little-endian length followed by that many bytes of JSON.
 //!
 //!   {"cmd":"ping"}                         → {"ok":true,"version":"…"}
@@ -17,11 +17,15 @@ use std::path::PathBuf;
 
 #[allow(dead_code)]
 pub const NAME: &str = "com.datadocs.host";
+/// The extension as loaded from the GitHub zip ("Load unpacked"). Add the IDs the Chrome Web Store and
+/// Edge Add-ons give it once it is published there.
 #[allow(dead_code)]
-pub const EXTENSION_ORIGIN: &str = "chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/";
+pub const EXTENSION_ORIGINS: &[&str] = &["chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/"];
+/// The Firefox extension (browser_specific_settings.gecko.id in extension/build.sh)
+pub const FIREFOX_ID: &str = "docs-and-data@pokharel997.github.io";
 
 pub fn is_host_launch() -> bool {
-    std::env::args().skip(1).any(|a| a.starts_with("chrome-extension://"))
+    std::env::args().skip(1).any(|a| a.starts_with("chrome-extension://") || a == FIREFOX_ID)
 }
 
 /// The program to launch for the GUI (inside an AppImage the binary path is temporary, $APPIMAGE is not).
@@ -116,12 +120,20 @@ fn launch(paths: &[PathBuf]) -> Result<(), String> {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0); // keep running when the browser closes the helper
     }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, out of the browser's job so it keeps running
+        if cmd.creation_flags(0x0000_0008 | 0x0000_0200 | 0x0100_0000).spawn().is_ok() { return Ok(()); }
+        cmd.creation_flags(0x0000_0008 | 0x0000_0200);
+    }
     cmd.spawn().map(|_| ()).map_err(files::err)
 }
 
-/// Registers the helper with every Chromium-based browser that is installed (Linux).
+/// Registers the helper with Firefox and every Chromium-based browser that is installed (Linux).
 #[cfg(target_os = "linux")]
 pub fn install_manifests() {
+    if std::env::var_os("FLATPAK_ID").is_some() { return; } // browsers can't start an app inside the sandbox
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return };
     let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| home.join(".config"));
     let manifest = json!({
@@ -129,9 +141,20 @@ pub fn install_manifests() {
         "description": "Docs & Data — opens files from the browser extension",
         "path": app_exe().to_string_lossy(),
         "type": "stdio",
-        "allowed_origins": [EXTENSION_ORIGIN],
+        "allowed_origins": EXTENSION_ORIGINS,
     });
     let text = serde_json::to_string_pretty(&manifest).unwrap_or_default();
+    // Firefox: same helper, its own file listing the extension's ID
+    let mut firefox = manifest.clone();
+    firefox.as_object_mut().map(|m| { m.remove("allowed_origins"); m.insert("allowed_extensions".into(), json!([FIREFOX_ID])); });
+    let ff_text = serde_json::to_string_pretty(&firefox).unwrap_or_default();
+    if home.join(".mozilla").is_dir() {
+        let dir = home.join(".mozilla/native-messaging-hosts");
+        let file = dir.join(format!("{NAME}.json"));
+        if std::fs::read_to_string(&file).ok().as_deref() != Some(ff_text.as_str()) && std::fs::create_dir_all(&dir).is_ok() {
+            let _ = std::fs::write(&file, &ff_text);
+        }
+    }
     for browser in ["google-chrome", "google-chrome-beta", "google-chrome-unstable", "chromium",
                     "BraveSoftware/Brave-Browser", "microsoft-edge", "microsoft-edge-beta", "vivaldi", "opera"] {
         let base = config.join(browser);
@@ -143,5 +166,43 @@ pub fn install_manifests() {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+/// Registers the helper with Firefox and the Chromium-based browsers (Windows: a manifest file plus a
+/// registry key per browser, under HKEY_CURRENT_USER so no admin rights are needed).
+#[cfg(windows)]
+pub fn install_manifests() {
+    use std::os::windows::process::CommandExt;
+    let Some(base) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) else { return };
+    let dir = base.join("com.pokharel.datadocs");
+    let _ = std::fs::create_dir_all(&dir);
+    let exe = app_exe().to_string_lossy().into_owned();
+    let chrome = json!({ "name": NAME, "description": "Docs & Data — opens files from the browser extension",
+        "path": exe, "type": "stdio", "allowed_origins": EXTENSION_ORIGINS });
+    let firefox = json!({ "name": NAME, "description": "Docs & Data — opens files from the browser extension",
+        "path": exe, "type": "stdio", "allowed_extensions": [FIREFOX_ID] });
+    let write = |file: &str, v: &Value| -> PathBuf {
+        let path = dir.join(file);
+        let text = serde_json::to_string_pretty(v).unwrap_or_default();
+        if std::fs::read_to_string(&path).ok().as_deref() != Some(text.as_str()) { let _ = std::fs::write(&path, text); }
+        path
+    };
+    let chrome_file = write(&format!("{NAME}.json"), &chrome);
+    let firefox_file = write(&format!("{NAME}.firefox.json"), &firefox);
+    let keys = [
+        ("Software\\Google\\Chrome", &chrome_file),
+        ("Software\\Chromium", &chrome_file),
+        ("Software\\Microsoft\\Edge", &chrome_file),
+        ("Software\\BraveSoftware\\Brave-Browser", &chrome_file),
+        ("Software\\Vivaldi", &chrome_file),
+        ("Software\\Mozilla", &firefox_file),
+    ];
+    for (browser, file) in keys {
+        let key = format!("HKCU\\{browser}\\NativeMessagingHosts\\{NAME}");
+        let _ = std::process::Command::new("reg")
+            .args(["add", &key, "/ve", "/t", "REG_SZ", "/d", &file.to_string_lossy(), "/f"])
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .output();
+    }
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn install_manifests() {}

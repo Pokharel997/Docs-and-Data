@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds "Docs & Data.app". Pass --install to copy it into /Applications (or ~/Applications) and register it.
+# Builds "Docs & Data.app". Pass --install to copy it into /Applications (or ~/Applications) and register it,
+# --universal for one app that runs on Apple silicon and Intel, --dmg to also make build/Docs & Data.dmg.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -8,7 +9,13 @@ APP="build/$NAME.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 
 echo "→ Compiling"
-swiftc -O -target "$(uname -m)-apple-macos13.3" -o "$APP/Contents/MacOS/DataDocs" main.swift
+if [[ " $* " == *" --universal "* ]]; then  # Apple silicon and Intel in one app (release builds)
+  swiftc -O -target arm64-apple-macos13.3 -o build/DataDocs-arm64 main.swift
+  swiftc -O -target x86_64-apple-macos13.3 -o build/DataDocs-x86_64 main.swift
+  lipo -create build/DataDocs-arm64 build/DataDocs-x86_64 -output "$APP/Contents/MacOS/DataDocs"
+else
+  swiftc -O -target "$(uname -m)-apple-macos13.3" -o "$APP/Contents/MacOS/DataDocs" main.swift
+fi
 
 echo "→ Bundling resources"
 cp Info.plist "$APP/Contents/"
@@ -26,7 +33,14 @@ iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 echo "→ Signing (ad-hoc)"
 codesign --force --deep --sign - "$APP"
 
-if [[ "${1:-}" == "--install" ]]; then
+if [[ " $* " == *" --dmg "* ]]; then
+  echo "→ Disk image"
+  mkdir -p build/dmg && ditto "$APP" "build/dmg/$NAME.app" && ln -s /Applications build/dmg/Applications
+  hdiutil create -quiet -volname "$NAME" -srcfolder build/dmg -ov -format UDZO "build/$NAME.dmg"
+  echo "✓ build/$NAME.dmg"
+fi
+
+if [[ " $* " == *" --install "* ]]; then
   DEST=/Applications
   [[ -w $DEST ]] || DEST="$HOME/Applications"
   mkdir -p "$DEST"

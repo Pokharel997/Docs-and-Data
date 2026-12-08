@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.pokharel997.Docs-and-Data</id>
+  <name>Docs &amp; Data</name>
+  <summary>Spreadsheets, documents, PDFs and data in tabs</summary>
+  <developer id="io.github.pokharel997">
+    <name>Pokharel997</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>Docs &amp; Data opens the files you work with every day in one window, as tabs, and saves them straight back to disk.</p>
+    <ul>
+      <li>Spreadsheets: CSV, TSV and Excel with formulas, filters, statistics and charts</li>
+      <li>Documents: Word files with formatted editing, tables and print preview</li>
+      <li>PDFs: sign, add text and pictures, highlight, fill forms, merge and split</li>
+      <li>Data and text: JSON, YAML, XML and Markdown with tree views and live preview</li>
+      <li>Compare two files side by side, browse whole folders, and search inside every file</li>
+      <li>Version history and session restore, so nothing is lost</li>
+    </ul>
+    <p>Files are opened and saved on your computer. Nothing is uploaded.</p>
+  </description>
+  <launchable type="desktop-id">io.github.pokharel997.Docs-and-Data.desktop</launchable>
+  <url type="homepage">https://github.com/Pokharel997/Docs-and-Data</url>
+  <url type="vcs-browser">https://github.com/Pokharel997/Docs-and-Data</url>
+  <url type="bugtracker">https://github.com/Pokharel997/Docs-and-Data/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Spreadsheet with formulas and filters</caption>
+      <image>https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/marketing/assets/sheet-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Word document editing</caption>
+      <image>https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/marketing/assets/doc-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Signing and annotating a PDF</caption>
+      <image>https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/marketing/assets/pdf-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Comparing two files</caption>
+      <image>https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/marketing/assets/compare-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>JSON tree view in the dark theme</caption>
+      <image>https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/marketing/assets/json-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <branding>
+    <color type="primary" scheme_preference="light">#2b59c3</color>
+    <color type="primary" scheme_preference="dark">#2c3a48</color>
+  </branding>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">720</display_length>
+  </requires>
+  <categories>
+    <category>Office</category>
+  </categories>
+  <keywords>
+    <keyword>csv</keyword>
+    <keyword>excel</keyword>
+    <keyword>spreadsheet</keyword>
+    <keyword>word</keyword>
+    <keyword>pdf</keyword>
+    <keyword>json</keyword>
+  </keywords>
+  <releases>
+    <release version="1.0.0" date="2026-12-08">
+      <description><p>First public testing release.</p></description>
+    </release>
+  </releases>
+</component>

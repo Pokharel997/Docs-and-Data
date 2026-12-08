@@ -1,0 +1,47 @@
+# Flatpak build for Flathub. It repackages the .deb from the GitHub release (the same app, built by CI).
+# For each new release: update the url, the sha256 (sha256sum DocsAndData-linux-amd64.deb) and the
+# <releases> list in the metainfo file. See flatpak/README.md.
+id: io.github.pokharel997.Docs-and-Data
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: data-docs
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --socket=pulseaudio          # sound in videos and audio files
+  - --share=network              # Google Docs/Sheets links and online videos
+  # opens, saves, renames and watches files anywhere in the home folder and on removable drives,
+  # and browses whole folders in its sidebar (a file manager-style editor)
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+modules:
+  - name: docs-and-data
+    buildsystem: simple
+    sources:
+      - type: file
+        url: https://github.com/Pokharel997/Docs-and-Data/releases/download/v1.0.0/DocsAndData-linux-amd64.deb
+        sha256: '0000000000000000000000000000000000000000000000000000000000000000' # set after the release (see README)
+        dest-filename: app.deb
+        only-arches: [x86_64]
+        # Flathub's bot opens a PR with the new url and sha256 when a GitHub release comes out
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/Pokharel997/Docs-and-Data/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: .assets[] | select(.name == "DocsAndData-linux-amd64.deb") | .browser_download_url
+      - type: file
+        path: io.github.pokharel997.Docs-and-Data.metainfo.xml
+    build-commands:
+      - ar -x app.deb
+      - tar -xf data.tar.*
+      - install -Dm755 usr/bin/data-docs /app/bin/data-docs
+      - install -Dm644 usr/share/icons/hicolor/32x32/apps/data-docs.png /app/share/icons/hicolor/32x32/apps/io.github.pokharel997.Docs-and-Data.png
+      - install -Dm644 usr/share/icons/hicolor/128x128/apps/data-docs.png /app/share/icons/hicolor/128x128/apps/io.github.pokharel997.Docs-and-Data.png
+      - install -Dm644 usr/share/icons/hicolor/256x256@2/apps/data-docs.png /app/share/icons/hicolor/256x256/apps/io.github.pokharel997.Docs-and-Data.png
+      - install -Dm644 usr/share/applications/*.desktop /app/share/applications/io.github.pokharel997.Docs-and-Data.desktop
+      - desktop-file-edit --set-icon=io.github.pokharel997.Docs-and-Data --set-key=Exec --set-value='data-docs %U' /app/share/applications/io.github.pokharel997.Docs-and-Data.desktop
+      - install -Dm644 io.github.pokharel997.Docs-and-Data.metainfo.xml /app/share/metainfo/io.github.pokharel997.Docs-and-Data.metainfo.xml

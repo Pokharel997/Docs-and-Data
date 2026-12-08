@@ -313,6 +313,7 @@ function paletteCommands() {
   ].map(([label, run]) => ({ label, run, hint: 'Command' }));
   if (Host.ext) cmds.push({ label: 'Open in the Docs & Data desktop app', run: () => active && active.kind !== 'home' ? editInApp(active) : openAppHome(), hint: 'Command' });
   for (const it of active?.view?.exports?.() || []) if (it !== '-' && !it.disabled) cmds.push({ label: it.label, run: it.action, hint: active.name });
+  if (native) cmds.push({ label: 'Check for updates', run: () => checkForUpdates(true), hint: 'Command' });
   if (hasHistory(active)) cmds.push({ label: 'Version history of this file…', run: () => versionHistory(active), hint: 'Command' });
   if (active && recordable(active.ref)) cmds.push({ label: 'Pin or unpin this file on the New tab page', run: () => togglePin(active.ref), hint: 'Command' });
   for (const r of recentItems || []) cmds.push({ label: r.name, run: () => openRecent(r), hint: r.pinned ? 'Pinned' : 'Recent · ' + timeAgo(r.time) });
@@ -374,7 +375,69 @@ if (canUploadToGoogle() && Host.kind === 'browser') loadGoogleScript().catch(() 
   if (!tabs.length) newHomeTab();
   scheduleSave();
   if (native) nativeCall('ready').catch(() => {}); // desktop apps send files waiting to be opened
+  setTimeout(() => checkForUpdates(false), 8000);
 })();
+
+// ================================================================ updates (desktop apps)
+// Once a day the app looks for a newer release on GitHub. Windows and Linux install it themselves (signed with
+// the release key; .deb/.rpm ask for the admin password); the Mac app links to the download page.
+// Flatpak installs are updated by Flatpak itself.
+const RELEASES_API = 'https://api.github.com/repos/Pokharel997/Docs-and-Data/releases/latest';
+const newerVersion = (a, b) => { // is a newer than b? ("1.2.0" vs "1.10.0")
+  const n = v => String(v).replace(/^v/, '').split(/[.-]/).map(x => parseInt(x, 10) || 0);
+  const x = n(a), y = n(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+};
+async function checkForUpdates(manual) {
+  if (!native) return manual && toast('The extension is updated by your browser');
+  const day = new Date().toDateString();
+  if (!manual && (localStorage.getItem('dd.updateChecked') === day || localStorage.getItem('dd.updates') === 'off')) return;
+  localStorage.setItem('dd.updateChecked', day);
+  const info = await nativeCall('appInfo').catch(() => null);
+  if (!info) return manual && toast('Update this app once by hand to get automatic updates');
+  if (info.updates === 'none') return manual && toast('This copy is updated by your software store (Flatpak)');
+  manual && toast('Checking for updates…');
+  try {
+    let found = null;
+    if (info.updates === 'install') {
+      const u = await nativeCall('checkUpdate');
+      if (u) found = { version: u.version, install: true };
+    } else {
+      const r = await fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+      const rel = r.ok ? await r.json() : null;
+      if (rel && newerVersion(rel.tag_name, info.version)) found = { version: rel.tag_name.replace(/^v/, ''), url: rel.html_url };
+    }
+    if (found) return showUpdate(found);
+    manual && toast(`Docs & Data ${info.version} is up to date`);
+  } catch (e) {
+    manual && toast('Could not check for updates: ' + e.message, 6000);
+  }
+}
+function showUpdate(u) {
+  document.querySelector('.update-note')?.remove();
+  const el = document.createElement('div');
+  el.className = 'update-note';
+  el.innerHTML = `<span><b>Docs &amp; Data ${esc(u.version)}</b> is available.</span>
+    <button class="primary" data-u="go">${u.install ? 'Update and restart' : 'Download'}</button><button data-u="later">Later</button>`;
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.u === 'later') return el.remove();
+    if (!u.install) { nativeCall('openURL', { url: u.url }).catch(() => {}); return el.remove(); }
+    b.disabled = true;
+    b.textContent = 'Downloading…';
+    try {
+      await saveSession(); // open tabs and unsaved drafts come back after the restart
+      await nativeCall('installUpdate');
+    } catch (err) {
+      b.disabled = false;
+      b.textContent = 'Update and restart';
+      toast('The update failed: ' + err.message, 7000);
+    }
+  });
+  document.body.append(el);
+}
 
 // ================================================================ version history (desktop apps)
 // Every save keeps the previous version in the app's Backups folder (Settings → Keep backups).

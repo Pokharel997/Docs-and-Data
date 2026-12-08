@@ -29,12 +29,23 @@
           "datadocs"
         ]
       }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJGQzlBOTFGRDZBNUM2RDYKUldUV3hxWFdINm5KTDY0cGNiSVpBaU11aVhURzA0TXlsai9Ob1B2U2ZHSFoyRThDNEJ1cnBhZk8K",
+      "endpoints": [
+        "https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
     "category": "Productivity",
+    "license": "GPL-3.0-or-later",
+    "copyright": "Copyright © 2026 Pokharel997. Licensed under GPL-3.0-or-later.",
     "shortDescription": "Open and edit spreadsheets, Word documents, JSON and more in tabs",
     "longDescription": "Docs & Data opens CSV, Excel, Word, JSON, Markdown, YAML, XML, text, PDF, video and image files in tabs, with folder browsing, find & replace, charts and file comparison. It also lets the Docs & Data browser extension hand files over for editing.",
     "icon": [
@@ -161,7 +172,8 @@
           "gstreamer1.0-plugins-bad",
           "gstreamer1.0-libav",
           "libreoffice-writer"
-        ]
+        ],
+        "desktopTemplate": "linux.desktop"
       },
       "rpm": {
         "depends": [
@@ -171,7 +183,8 @@
           "gstreamer1-plugins-bad-free",
           "gstreamer1-libav",
           "libreoffice-writer"
-        ]
+        ],
+        "desktopTemplate": "linux.desktop"
       },
       "appimage": {
         "bundleMediaFramework": true

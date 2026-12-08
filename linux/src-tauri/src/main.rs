@@ -146,6 +146,20 @@ async fn native(app: AppHandle, msg: Value) -> Result<Value, String> {
         "trash" => trash::delete(&path).map(|_| Value::Bool(true)).map_err(files::err),
         "reveal" => app.opener().reveal_item_in_dir(&path).map(|_| Value::Null).map_err(files::err),
         "openURL" => app.opener().open_url(s("url"), None::<&str>).map(|_| Value::Null).map_err(files::err),
+        // updates: signed releases install themselves (.deb/.rpm ask for the admin password); Flatpak updates itself
+        "appInfo" => Ok(json!({ "version": app.package_info().version.to_string(), "updates": update_mode() })),
+        "checkUpdate" => {
+            use tauri_plugin_updater::UpdaterExt;
+            let update = app.updater().map_err(files::err)?.check().await.map_err(files::err)?;
+            Ok(update.map(|u| json!({ "version": u.version, "notes": u.body })).unwrap_or(Value::Null))
+        }
+        "installUpdate" => {
+            use tauri_plugin_updater::UpdaterExt;
+            let update = app.updater().map_err(files::err)?.check().await.map_err(files::err)?.ok_or("No update found")?;
+            update.download_and_install(|_, _| {}, || {}).await.map_err(files::err)?;
+            app.state::<AppState>().lock().unwrap().quitting = true;
+            app.restart();
+        }
         "print" => win.print().map(|_| Value::Null).map_err(files::err),
         "quit" => {
             app.state::<AppState>().lock().unwrap().quitting = true;
@@ -154,6 +168,10 @@ async fn native(app: AppHandle, msg: Value) -> Result<Value, String> {
         }
         other => Err(format!("Unknown command {other}")),
     }
+}
+
+fn update_mode() -> &'static str {
+    if std::env::var_os("FLATPAK_ID").is_some() { "none" } else { "install" }
 }
 
 /// Links inside documents open in the default browser instead of replacing the app.
@@ -182,6 +200,7 @@ fn main() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::new(State { pending: initial, ..Default::default() }))
         .invoke_handler(tauri::generate_handler![native])
         .setup(|app| {

@@ -18,35 +18,29 @@
   <div class="hero">
     <img src="../assets/logo-horizontal-dark.svg" alt="Docs & Data">
     <h1>Install <em>guide</em></h1>
-    <p>Set up the desktop app on macOS, Linux or Windows, and the browser extension in Chrome, Edge, Brave, Vivaldi or Arc. Each takes about two minutes.</p>
+    <p>Set up the desktop app on macOS, Linux or Windows, and the browser extension in Chrome, Edge, Firefox, Brave, Vivaldi or Arc. Each takes about two minutes, and the app keeps itself up to date.</p>
     <div class="bar4"><i></i><i></i><i></i><i></i></div>
   </div>
-  <div class="eyebrow">Which do I need?</div>
-  <div class="pick" style="margin-top:4pt">
-    <div style="--c:var(--doc)"><b>macOS</b><span>Desktop app</span></div>
-    <div style="--c:var(--json)"><b>Linux</b><span>.deb · .rpm · .AppImage</span></div>
-    <div style="--c:var(--media)"><b>Windows</b><span>.msi · .exe</span></div>
-    <div style="--c:var(--csv)"><b>Browser</b><span>Extension</span></div>
-  </div>
-  <p style="font-size:9.5pt">Use either one, or both: with the desktop app installed, the extension saves local files in place and hands files over with <b>Open in app</b>. Downloads: <b>github.com/Pokharel997/Docs-and-Data/releases</b>.</p>
+  <div class="tip blue" style="margin-top:0">Use either one, or both. Downloads: <b>github.com/Pokharel997/Docs-and-Data/releases</b>. <b>Quickest:</b> one line installs the desktop app.<br>
+    Linux and macOS (Terminal): <code>curl -fsSL https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/install.sh | sh</code><br>
+    Windows (PowerShell): <code>irm https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/install.ps1 | iex</code></div>
 
   <div class="sec" style="--accent:var(--doc)">
     <h3><span class="os">MACOS</span>Desktop app (macOS 13.3 or later)</h3>
     <ol class="steps">
-      <li>Open <b>Terminal</b> in the project folder and run:<pre>bash app/build.sh --install</pre></li>
+      <li>Download <code>DocsAndData-macos.dmg</code> (Apple silicon and Intel), open it and drag <b>Docs &amp; Data</b> to <b>Applications</b>.</li>
       <li>Open <b>Docs &amp; Data</b> from Applications or Launchpad.</li>
-      <li>Optional: <b>Docs &amp; Data → Make Default for CSV, JSON &amp; Word Files</b>.</li>
+      <li>If macOS says it can't check the app: <b>System Settings → Privacy &amp; Security → Open Anyway</b> (once only; macOS 14 and older: right-click → <b>Open</b>). The one-line installer avoids this.</li>
     </ol>
-    <div class="tip">If macOS says the app can't be opened, right-click it in Applications → <b>Open</b> → <b>Open</b>. You only need to do this once.</div>
   </div>
 
   <div class="sec" style="--accent:var(--json)">
     <h3><span class="os">LINUX</span>Desktop app</h3>
     <table class="t">
       <tr><th style="width:30%">Your system</th><th>Download</th><th>Install</th></tr>
-      <tr><td>Ubuntu, Debian, Mint, Pop!_OS</td><td><code>.deb</code></td><td><code>sudo apt install ./Docs*.deb</code></td></tr>
-      <tr><td>Fedora, RHEL, openSUSE</td><td><code>.rpm</code></td><td><code>sudo dnf install ./Docs*.rpm</code></td></tr>
-      <tr><td>Any distribution</td><td><code>.AppImage</code></td><td><code>chmod +x Docs*.AppImage</code>, then double-click it</td></tr>
+      <tr><td>Ubuntu, Debian, Mint, Pop!_OS</td><td><code>.deb</code></td><td><code>sudo apt install ./DocsAndData-linux-amd64.deb</code></td></tr>
+      <tr><td>Fedora, RHEL, openSUSE</td><td><code>.rpm</code></td><td><code>sudo dnf install ./DocsAndData-linux-x86_64.rpm</code></td></tr>
+      <tr><td>Any distribution</td><td><code>.AppImage</code></td><td><code>chmod +x DocsAndData-*.AppImage</code>, then double-click it</td></tr>
     </table>
     <p style="font-size:9.3pt">Then open <b>Docs &amp; Data</b> from your app menu, or run <code>data-docs</code>. To open <code>.doc</code>, <code>.rtf</code> and <code>.odt</code> files, also install LibreOffice: <code>sudo apt install libreoffice-writer</code>.</p>
   </div>
@@ -58,16 +52,16 @@
   <div class="sec" style="--accent:var(--media)">
     <h3><span class="os">WINDOWS</span>Desktop app (Windows 10 or 11)</h3>
     <ol class="steps">
-      <li>Download the <code>.msi</code> (or the <code>.exe</code> setup) from the releases page.</li>
+      <li>Download <code>DocsAndData-windows-x64-setup.exe</code> (or the <code>.msi</code>) from the releases page.</li>
       <li>Double-click it and follow the steps. If SmartScreen appears, click <b>More info → Run anyway</b>.</li>
       <li>Open <b>Docs &amp; Data</b> from the Start menu.</li>
     </ol>
   </div>
 
   <div class="sec" style="--accent:var(--csv)">
-    <h3><span class="os">BROWSER</span>Extension (Chrome, Edge, Brave, Vivaldi, Arc)</h3>
+    <h3><span class="os">BROWSER</span>Extension (Chrome, Edge, Brave, Vivaldi, Arc; Firefox below)</h3>
     <ol class="steps">
-      <li>Download <code>data-docs-extension.zip</code> and unzip it to a folder you'll keep (for example Documents).</li>
+      <li>Download <code>DocsAndData-extension.zip</code> and unzip it to a folder you'll keep: the browser loads the extension from it.</li>
       <li>Go to <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>).</li>
       <li>Turn on <b>Developer mode</b> (top right).</li>
       <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
@@ -80,9 +74,8 @@
         <ul>
           <li>Open a new tab: you see the Docs &amp; Data home page.</li>
           <li>Download any CSV or JSON file: it opens in Docs &amp; Data.</li>
-          <li>Click the toolbar button: the menu on the right appears.</li>
         </ul>
-        <div class="tip blue">Don't delete the unzipped folder: the browser loads the extension from it.</div>
+        <div class="tip"><b>Firefox:</b> download <code>DocsAndData-extension-firefox.zip</code>, go to <code>about:debugging</code> → This Firefox → <b>Load Temporary Add-on</b> and pick the zip . Until it's on Firefox Add-ons, this lasts until Firefox restarts. Local files open in the desktop app.</div>
       </div>
       <img class="shot" src="../assets/popup.png" alt="">
     </div>
@@ -91,11 +84,9 @@
   <div class="sec" style="--accent:var(--slate-1)">
     <h3><span class="os">BOTH</span>Connect the extension to the desktop app</h3>
     <ol class="steps">
-      <li>Install the desktop app and the extension as above.</li>
-      <li>Open the desktop app once. It registers itself with every installed Chromium browser.</li>
-      <li>Reload the extension on <code>chrome://extensions</code>.</li>
+      <li>With both installed, open the desktop app once. It registers itself with Firefox and every installed Chromium browser.</li>
+      <li>Reload the extension on <code>chrome://extensions</code>. Now <b>Open in app</b> carries a tab over to the desktop app, and local files edited in the browser save straight back to disk.</li>
     </ol>
-    <p style="font-size:9.3pt">Now <b>Open in app</b> carries a browser tab over to the desktop app, and local files edited in the browser save straight back to disk.</p>
   </div>
   <div class="foot"><img src="../assets/logo-horizontal-light.svg"><span>Install guide · 2</span></div>
 </section>
@@ -107,9 +98,8 @@
   <h3>Update</h3>
   <table class="t">
     <tr><th style="width:22%">Edition</th><th>How</th></tr>
-    <tr><td>macOS</td><td>Get the latest project files and run <code>bash app/build.sh --install</code> again.</td></tr>
-    <tr><td>Linux</td><td>Install the newer <code>.deb</code> or <code>.rpm</code> the same way, or replace the <code>.AppImage</code>.</td></tr>
-    <tr><td>Windows</td><td>Run the newer <code>.msi</code>; it replaces the old version.</td></tr>
+    <tr><td>Windows, Linux</td><td>Automatic: when a new version is out, click <b>Update and restart</b> (<code>.deb</code>/<code>.rpm</code> ask for your password). To check now: <b>Ctrl+K</b> → <b>Check for updates</b>.</td></tr>
+    <tr><td>macOS</td><td>The app tells you when a new version is out: click <b>Download</b>, or run the one-line installer again.</td></tr>
     <tr><td>Extension</td><td>Unzip the new version over the old folder, then click ↻ on <code>chrome://extensions</code>.</td></tr>
   </table>
   <h3>Remove</h3>
@@ -127,7 +117,7 @@
     <tr><td><b>Open in app</b> doesn't open the desktop app</td><td>Open the desktop app once, then reload the extension.</td></tr>
     <tr><td>Linux: the app doesn't start</td><td>Install WebKitGTK: <code>sudo apt install libwebkit2gtk-4.1-0</code>, then try again from a terminal with <code>data-docs</code> to see errors.</td></tr>
     <tr><td>Linux: videos don't play</td><td><code>sudo apt install gstreamer1.0-plugins-good gstreamer1.0-libav</code></td></tr>
-    <tr><td>macOS: “can't be opened”</td><td>Right-click the app → <b>Open</b> → <b>Open</b>.</td></tr>
+    <tr><td>macOS: “can't be opened”</td><td>System Settings → Privacy &amp; Security → <b>Open Anyway</b> (macOS 14 and older: right-click → <b>Open</b>).</td></tr>
   </table>
   <div class="tip green">Next: read the <b>User guide</b> for opening files, spreadsheets, PDFs, compare and the extension.</div>
   <div class="foot"><img src="../assets/logo-horizontal-light.svg"><span>Install guide · 3</span></div>

@@ -1,5 +1,5 @@
 'use strict';
-importScripts('pages.js');
+if (typeof importScripts === 'function' && typeof DD_FIREFOX === 'undefined') importScripts('pages.js');
 // Docs & Data extension service worker:
 //  • file:// links to supported files and folders open in the viewer instead of Chrome's plain view
 //  • toolbar button → popup that opens the current tab (file, folder, Google Doc/Sheet, video) in Docs & Data
@@ -49,6 +49,10 @@ const serial = fn => (queue = queue.then(fn, fn));
 async function mainTab() {
   const { main } = await chrome.storage.session.get('main');
   if (main == null) return null;
+  if (!chrome.runtime.getContexts) { // Firefox
+    const t = await chrome.tabs.get(main).catch(() => null);
+    return t && (!t.url || t.url.startsWith(VIEWER)) ? { tabId: t.id, windowId: t.windowId } : null;
+  }
   const [ctx] = await chrome.runtime.getContexts({ contextTypes: ['TAB'], tabIds: [main] }).catch(() => []);
   return ctx?.documentUrl?.startsWith(VIEWER) ? ctx : null;
 }
@@ -113,7 +117,7 @@ chrome.commands.onCommand.addListener(async (cmd, tab) => {
 // ---------------------------------------------------------------- file:// links
 const recent = new Map(); // url → time redirected (so the matching download isn't opened twice)
 chrome.webNavigation.onBeforeNavigate.addListener(async d => {
-  if (d.frameId !== 0) return;
+  if (d.frameId !== 0 || DD_FIREFOX) return;
   const isFolder = d.url.split(/[?#]/)[0].endsWith('/');
   const p = await prefs();
   // files Chrome shows itself (PDF, text, media) are taken only after "Always" on the suggestion pill
@@ -125,7 +129,7 @@ chrome.webNavigation.onBeforeNavigate.addListener(async d => {
 // .xlsx / .docx from file:// start a download in Chrome instead of a page: cancel it, the viewer shows the file
 chrome.downloads.onCreated.addListener(item => {
   const url = item.finalUrl || item.url;
-  if (!url.startsWith('file:') || !TAKE.has(extOf(url))) return;
+  if (DD_FIREFOX || !url.startsWith('file:') || !TAKE.has(extOf(url))) return;
   chrome.downloads.cancel(item.id, () => chrome.downloads.erase({ id: item.id }));
   if (Date.now() - (recent.get(url) || 0) > 5000) openInDD([url]);
 });
@@ -134,6 +138,8 @@ chrome.downloads.onCreated.addListener(item => {
 // Supported files open in Docs & Data as soon as they finish (reading them needs "Allow access to file URLs").
 // Videos/audio, and everything when "Open downloads automatically" is off, get a notification instead.
 const fileAccess = () => new Promise(res => chrome.extension.isAllowedFileSchemeAccess(res));
+// Firefox: the page can't read the downloaded file, so it fetches the file's web address again
+const downloadURL = item => DD_FIREFOX ? (/^https?:/i.test(item.finalUrl || item.url || '') ? item.finalUrl || item.url : null) : fileURLOf(item.filename);
 chrome.downloads.onChanged.addListener(async delta => {
   if (delta.state?.current !== 'complete') return;
   const p = await prefs();
@@ -142,8 +148,9 @@ chrome.downloads.onChanged.addListener(async delta => {
   if (!item?.filename || !OFFER.has(extOf(item.filename))) return;
   // files Docs & Data saved itself (save dialog fallback, "Open in app") aren't reopened
   if (item.byExtensionId === chrome.runtime.id || (item.url || '').startsWith(`blob:${chrome.runtime.getURL('')}`)) return;
+  if (DD_FIREFOX && !downloadURL(item)) return; // a blob: or data: download: nothing to fetch again
   if (p.autoOpen && !MEDIA.has(extOf(item.filename))) {
-    if (await fileAccess()) return openInDD([fileURLOf(item.filename)]);
+    if (DD_FIREFOX || await fileAccess()) return openInDD([downloadURL(item)]);
     // without file access the page couldn't read it: say how to fix that instead
     return chrome.notifications.create('access:' + item.id, {
       type: 'basic', iconUrl: 'icons/icon128.png', priority: 1,
@@ -155,8 +162,8 @@ chrome.downloads.onChanged.addListener(async delta => {
     type: 'basic',
     iconUrl: 'icons/icon128.png',
     title: 'Download finished',
-    message: `Open ${nameOf(item.filename)} in Docs & Data?`,
-    buttons: [{ title: 'Open' }],
+    message: `Open ${nameOf(item.filename)} in Docs & Data?${DD_FIREFOX ? ' (click)' : ''}`,
+    ...(DD_FIREFOX ? {} : { buttons: [{ title: 'Open' }] }), // Firefox has no notification buttons
     priority: 0,
   });
 });
@@ -169,7 +176,8 @@ async function openDownload(id) {
   if (!id.startsWith('dl:')) return;
   chrome.notifications.clear(id);
   const [item] = await chrome.downloads.search({ id: +id.slice(3) });
-  if (item?.filename) openInDD([fileURLOf(item.filename)]);
+  const url = item?.filename && downloadURL(item);
+  if (url) openInDD([url]);
 }
 chrome.notifications.onClicked.addListener(openDownload);
-chrome.notifications.onButtonClicked.addListener(openDownload);
+chrome.notifications.onButtonClicked?.addListener(openDownload);

@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="brand.css">
+<!-- Browser store images. store.html?s=<name>; sizes: shots 1280×800, promo 440×280, marquee 1400×560, logo 300×300 -->
+<style>
+  body { overflow: hidden; position: relative; background: var(--bg); }
+  .tiles { position: absolute; display: grid; grid-template-columns: 1fr 1fr; opacity: .10; transform: rotate(-12deg); }
+  .tiles i:nth-child(1) { background: var(--doc); } .tiles i:nth-child(2) { background: var(--json); } .tiles i:nth-child(3) { background: var(--media); } .tiles i:nth-child(4) { background: var(--csv); }
+  .bar4 { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; display: grid; grid-template-columns: repeat(4, 1fr); z-index: 5; }
+  .bar4 i:nth-child(1) { background: var(--doc); } .bar4 i:nth-child(2) { background: var(--json); } .bar4 i:nth-child(3) { background: var(--media); } .bar4 i:nth-child(4) { background: var(--csv); }
+
+  /* screenshots */
+  .shot { width: 1280px; height: 800px; }
+  .shot .tiles { right: -110px; top: -150px; width: 520px; height: 520px; gap: 28px; } .shot .tiles i { border-radius: 50px; }
+  .shot .head { position: absolute; left: 0; right: 0; top: 46px; text-align: center; }
+  .shot .chip { font-size: 13px; }
+  .shot h1 { margin: 14px 0 0; font-size: 44px; line-height: 1.1; letter-spacing: -.02em; }
+  .shot h1 em { font-style: normal; color: var(--accent); }
+  .shot p { margin: 10px 0 0; font-size: 19px; color: var(--muted); }
+  .shot .browser { position: absolute; left: 110px; width: 1060px; top: 232px; }
+  .shot .pop { position: absolute; right: 80px; top: 300px; width: 300px; z-index: 3; }
+
+  /* promo tiles */
+  .promo { width: 440px; height: 280px; color: var(--slate-ink); }
+  .promo .tiles, .marquee .tiles { opacity: .16; }
+  .promo .tiles { right: -70px; top: -90px; width: 260px; height: 260px; gap: 16px; } .promo .tiles i { border-radius: 26px; }
+  .promo .in { position: absolute; left: 34px; top: 40px; }
+  .promo .icon { width: 72px; display: block; }
+  .promo h1 { margin: 22px 0 0; font-size: 34px; letter-spacing: -.02em; line-height: 1.05; }
+  .promo h1 em, .marquee h1 em { font-style: normal; color: var(--amp-dark); }
+  .promo p { margin: 10px 0 0; font-size: 15px; color: #b9c4cf; }
+  .marquee { width: 1400px; height: 560px; color: var(--slate-ink); }
+  .marquee .tiles { left: -120px; bottom: -200px; width: 420px; height: 420px; gap: 26px; } .marquee .tiles i { border-radius: 40px; }
+  .marquee .in { position: absolute; left: 90px; top: 92px; width: 470px; }
+  .marquee .icon { width: 88px; display: block; }
+  .marquee h1 { margin: 28px 0 0; font-size: 56px; letter-spacing: -.02em; line-height: 1.04; }
+  .marquee p { margin: 18px 0 0; font-size: 20px; line-height: 1.45; color: #b9c4cf; }
+  .marquee .browser { position: absolute; left: 610px; top: 70px; width: 860px; }
+  .logo300 { width: 300px; height: 300px; background: transparent; display: grid; place-items: center; }
+  .logo300 .icon { width: 300px; height: 300px; display: block; }
+</style></head><body>
+<script>
+const s = new URLSearchParams(location.search).get('s');
+const tiles = '<div class="tiles"><i></i><i></i><i></i><i></i></div>', bar = '<div class="bar4"><i></i><i></i><i></i><i></i></div>';
+const browser = (img, tab, url) => `<div class="browser">
+  <div class="strip"><div class="dots"><b></b><b></b><b></b></div><div class="btab on"><img src="../assets/app-icon.svg">${tab}</div><div class="btab">Inbox</div></div>
+  <div class="addr"><span class="nav">‹ › ↻</span><div class="url"><b>Docs &amp; Data</b>&nbsp;&nbsp;${url}</div><div class="ext"><img src="../assets/app-icon.svg"></div></div>
+  <img src="../assets/${img}.png"></div>`;
+const SHOTS = {
+  'shot-1-home': ['doc', 'WORKSPACE', 'Every new tab is a <em>workspace</em>', 'Create a document, sheet or JSON file, or open files and whole folders.', 'home-light', 'New tab', 'New tab', true],
+  'shot-2-sheet': ['csv', 'SPREADSHEETS', 'CSV and Excel with <em>formulas</em>', 'About 100 formulas, sorting, filters, statistics and charts.', 'sheet-light', 'budget-2026.csv', 'budget-2026.csv'],
+  'shot-3-doc': ['doc', 'DOCUMENTS', 'Edit <em>Word</em> files in the browser', 'Formatted text, tables and print preview. Saves back as .docx.', 'doc-light', 'launch-plan.docx', 'launch-plan.docx'],
+  'shot-4-pdf': ['pdf', 'PDF', 'Sign and annotate <em>PDFs</em>', 'Add text and pictures, highlight, fill in forms, merge and split.', 'pdf-light', 'agreement.pdf', 'agreement.pdf'],
+  'shot-5-compare': ['json', 'COMPARE', 'See what <em>changed</em>', 'Compare two files in one tab, or show two tabs side by side.', 'compare-light', 'Compare', 'a.csv ⇄ b.csv'],
+};
+let html;
+if (SHOTS[s]) {
+  const [kind, chip, h, p, img, tab, url, pop] = SHOTS[s];
+  document.body.className = 'shot';
+  document.body.style.setProperty('--accent', `var(--${kind})`);
+  html = `${tiles}<div class="head"><span class="chip ${kind}">${chip}</span><h1>${h}</h1><p>${p}</p></div>${browser(img, tab, url)}${pop ? '<div class="popup pop"><img src="../assets/popup.png"></div>' : ''}${bar}`;
+} else if (s === 'promo') {
+  document.body.className = 'promo slate';
+  html = `${tiles}<div class="in"><img class="icon" src="../assets/app-icon.svg"><h1>Every file.<br>One <em>window.</em></h1><p>Sheets, docs, PDFs and data in tabs</p></div>${bar}`;
+} else if (s === 'marquee') {
+  document.body.className = 'marquee slate';
+  html = `${tiles}<div class="in"><img class="icon" src="../assets/app-icon.svg"><h1>Every file.<br>One <em>window.</em></h1><p>Open CSV, Excel, Word, PDF and JSON files in browser tabs. Downloads open automatically.</p></div>${browser('sheet-light', 'budget-2026.csv', 'budget-2026.csv')}${bar}`;
+} else if (s === 'logo') {
+  document.body.className = 'logo300';
+  html = `<img class="icon" src="../assets/app-icon.svg">`;
+}
+document.body.innerHTML = html;
+</script>
+</body></html>
