@@ -15,6 +15,17 @@ bash extension/build.sh --zip
 
 Every new upload needs a higher `version` in `extension/manifest.json`.
 
+## Store IDs
+
+| Store | Extension ID |
+|---|---|
+| Load unpacked (GitHub zip) | `cigokpbknkfmhhhinjnejdabdfefbgeb` |
+| Chrome Web Store | `knjhjjhmaddjhggbmkipcnhbibhbdmfg` |
+| Edge Add-ons | `iejngkefiliamnoccmkanmcedddladmh` (Store ID `0RDCKD888NFX`) |
+| Firefox Add-ons | `docs-and-data@pokharel997.github.io` |
+
+All of them are allowed to talk to the desktop app (`EXTENSION_ORIGINS` in `linux/src-tauri/src/host.rs`, `origins` in `app/main.swift`).
+
 ## Chrome Web Store
 
 1. Sign up at https://chrome.google.com/webstore/devconsole (Google account, $5 fee, verify your email).

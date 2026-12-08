@@ -154,7 +154,8 @@ enum Files {
 enum NativeHost {
     static let name = "com.datadocs.host"
     static let origins = ["chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/",  // Load unpacked
-                          "chrome-extension://knjhjjhmaddjhggbmkipcnhbibhbdmfg/"]  // Chrome Web Store
+                          "chrome-extension://knjhjjhmaddjhggbmkipcnhbibhbdmfg/",  // Chrome Web Store
+                          "chrome-extension://iejngkefiliamnoccmkanmcedddladmh/"]  // Edge Add-ons
 
     static let firefoxID = "docs-and-data@pokharel997.github.io"  // extension/build.sh (Firefox)
     static var isHostLaunch: Bool { CommandLine.arguments.dropFirst().contains { $0.hasPrefix("chrome-extension://") || $0 == firefoxID } }

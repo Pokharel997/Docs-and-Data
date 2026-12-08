@@ -17,12 +17,12 @@ use std::path::PathBuf;
 
 #[allow(dead_code)]
 pub const NAME: &str = "com.datadocs.host";
-/// The extension: from the GitHub zip ("Load unpacked") and from the Chrome Web Store. Add the Edge Add-ons
-/// ID once it is published there.
+/// The extension: from the GitHub zip ("Load unpacked"), the Chrome Web Store and Edge Add-ons.
 #[allow(dead_code)]
 pub const EXTENSION_ORIGINS: &[&str] = &[
     "chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/", // Load unpacked
     "chrome-extension://knjhjjhmaddjhggbmkipcnhbibhbdmfg/", // Chrome Web Store
+    "chrome-extension://iejngkefiliamnoccmkanmcedddladmh/", // Edge Add-ons
 ];
 /// The Firefox extension (browser_specific_settings.gecko.id in extension/build.sh)
 pub const FIREFOX_ID: &str = "docs-and-data@pokharel997.github.io";
