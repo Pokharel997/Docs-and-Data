@@ -4,10 +4,10 @@
     "download-management"
   ],
   "summary": {
-    "en-US": "Open and edit CSV, Excel, Word, PDF, JSON and Markdown files in browser tabs. Downloads open automatically."
+    "en-US": "Edit spreadsheets, documents, PDFs and data files in browser tabs. Finished downloads open automatically."
   },
   "description": {
-    "en-US": "Docs & Data turns your new tab into a workspace for the files you use every day: spreadsheets, Word documents, PDFs, slides and data, each in its own tab.\n\n• Spreadsheets: CSV, TSV and Excel with about 100 formulas, sorting, filters, statistics and charts\n• Documents: Word .docx with formatted editing, tables and print preview\n• PDFs: sign, add text and pictures, highlight, fill in forms, merge and split\n• Data and text: JSON, YAML, XML and Markdown with tree views, queries and live preview\n• Finished downloads of supported files open automatically\n• Paste a Google Docs or Sheets link to open it\n• Compare two files, or show two tabs side by side\n• With the free Docs & Data desktop app (Windows, macOS, Linux), local files open in the app and \"Open in app\" hands a file over\n\nYour files stay on your computer. Nothing is uploaded, and there's no account, tracking or ads.\n\nFree and open source (GPL-3.0): https://github.com/Pokharel997/Docs-and-Data"
+    "en-US": "Docs & Data turns your new tab into a workspace for the files you use every day. Each file opens in its own tab, and your changes save back to the file.\n\nWhat you can do:\n• Work with spreadsheets: formulas, sorting, filters, statistics and charts\n• Edit Word documents with formatting, tables and print preview\n• Sign PDFs, add text and pictures, highlight, fill in forms, and merge or split pages\n• Explore data files in a tree view, and preview notes as you write them\n• Open finished downloads automatically\n• Paste a link to a Google Doc or Sheet to open it\n• Compare two files, or show two tabs side by side\n• Hand a file to the free Docs & Data desktop app with \"Open in app\"\n\nYour files stay on your computer. Nothing is uploaded, and there's no account, tracking or ads.\n\nFree and open source: https://github.com/Pokharel997/Docs-and-Data"
   },
   "homepage": {
     "en-US": "https://github.com/Pokharel997/Docs-and-Data"

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Docs & Data",
-  "version": "1.3.0",
-  "description": "Open and edit CSV, Excel, Word, PDF, JSON and Markdown files in browser tabs. Downloads open automatically.",
+  "version": "1.3.1",
+  "description": "Edit spreadsheets, documents, PDFs and data files in browser tabs. Finished downloads open automatically.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA622iPcddO1E2fw68OKEG46hSk1IjpGX7Sn2XYePQyMDwZGxWXTCbCmZST1aiSyDoSg0xQuaa64MsvmWw8kN+u0X17m9KNA6TV7WdkPmZ1FcPWJXvKk4TfaG+hT6Ne1skc4RmX9E9dbIeVDLW57yNfq9VNdRDTfHjnc14Grq7sLHweDBksmZMqTM46TBPu2BDIQpChsS86lwFkCa3tj1gEF95hUAyIa1nnqHnuo8U1DPAnzc5pGBWQJVjR7S7R341BR7yTyO9K3W6n3STTND+rcOJJkJZWEZAz/Jb7J62N0lRtpfl2elVf0tyd/nTQ+TMtwRPPQC7wSlyEBzUUuNj1wIDAQAB",
   "icons": {
     "16": "icons/icon16.png",

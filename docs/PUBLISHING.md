@@ -61,22 +61,25 @@ npx web-ext sign --channel=unlisted -s extension/dist-firefox --api-key=$AMO_JWT
 **Name:** Docs & Data
 
 **Summary (132 characters max):**
-Open and edit CSV, Excel, Word, PDF, JSON and Markdown files in browser tabs. Downloads open automatically.
+Edit spreadsheets, documents, PDFs and data files in browser tabs. Finished downloads open automatically.
 
-**Description:**
+**Description:** (no lists of file formats: the Chrome Web Store rejects them as keyword spam)
 
-> Docs & Data turns your new tab into a workspace for the files you use every day: spreadsheets, Word documents, PDFs, slides and data, each in its own tab.
+> Docs & Data turns your new tab into a workspace for the files you use every day. Each file opens in its own tab, and your changes save back to the file.
 >
-> • Spreadsheets: CSV, TSV and Excel with about 100 formulas, sorting, filters, statistics and charts
-> • Documents: Word .docx with formatted editing, tables and print preview
-> • PDFs: sign, add text and pictures, highlight, fill in forms, merge and split
-> • Data and text: JSON, YAML, XML and Markdown with tree views, queries and live preview
-> • Downloads of supported files open automatically when they finish
-> • Paste a Google Docs or Sheets link to open it
+> What you can do:
+> • Work with spreadsheets: formulas, sorting, filters, statistics and charts
+> • Edit Word documents with formatting, tables and print preview
+> • Sign PDFs, add text and pictures, highlight, fill in forms, and merge or split pages
+> • Explore data files in a tree view, and preview notes as you write them
+> • Open finished downloads automatically
+> • Paste a link to a Google Doc or Sheet to open it
 > • Compare two files, or show two tabs side by side
-> • "Open in app" hands a file to the Docs & Data desktop app (Windows, macOS, Linux)
+> • Hand a file to the free Docs & Data desktop app with "Open in app"
 >
 > Your files stay on your computer. Nothing is uploaded, and there's no account, tracking or ads.
+>
+> Free and open source: https://github.com/Pokharel997/Docs-and-Data
 
 **Single purpose (Chrome):** Open, view and edit documents, spreadsheets, PDFs and data files in the browser.
 

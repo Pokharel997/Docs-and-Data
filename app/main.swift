@@ -153,7 +153,8 @@ enum Files {
 ///   {"cmd":"stat","path":"/a.csv"} → {"mtime":…,"size":…}
 enum NativeHost {
     static let name = "com.datadocs.host"
-    static let origin = "chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/"
+    static let origins = ["chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/",  // Load unpacked
+                          "chrome-extension://knjhjjhmaddjhggbmkipcnhbibhbdmfg/"]  // Chrome Web Store
 
     static let firefoxID = "docs-and-data@pokharel997.github.io"  // extension/build.sh (Firefox)
     static var isHostLaunch: Bool { CommandLine.arguments.dropFirst().contains { $0.hasPrefix("chrome-extension://") || $0 == firefoxID } }
@@ -262,7 +263,7 @@ enum NativeHost {
         guard let exe = Bundle.main.executablePath,
               let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
         let manifest: [String: Any] = ["name": name, "description": "Docs & Data — opens files from the browser extension",
-                                       "path": exe, "type": "stdio", "allowed_origins": [origin]]
+                                       "path": exe, "type": "stdio", "allowed_origins": origins]
         guard let data = try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return }
         for browser in ["Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary", "Chromium",
                         "BraveSoftware/Brave-Browser", "Microsoft Edge", "Vivaldi", "Arc/User Data"] {
