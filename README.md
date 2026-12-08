@@ -13,11 +13,31 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Pokharel997/Docs-and-Data/releases"><b>Download</b></a> ·
+  <a href="https://pokharel997.github.io/Docs-and-Data/"><b>Download</b></a> ·
   <a href="marketing/install-guide.pdf"><b>Install guide</b></a> ·
   <a href="marketing/user-guide.pdf"><b>User guide</b></a> ·
   <a href="docs/REFERENCE.md"><b>Full reference</b></a>
 </p>
+
+<p align="center">
+  <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-macos.dmg"><img src="https://img.shields.io/badge/macOS-Download-2b59c3?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS"></a>
+  <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-Download-2b59c3?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+  <a href="https://pokharel997.github.io/Docs-and-Data/?os=linux"><img src="https://img.shields.io/badge/Linux-Download-2b59c3?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
+</p>
+
+**Install in one line**
+
+macOS / Linux (Terminal):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/Pokharel997/Docs-and-Data/main/install.ps1 | iex
+```
 
 <p align="center">
   <img src="marketing/images/both.png" alt="Docs & Data desktop app and browser extension" width="100%">

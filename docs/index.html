@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Docs &amp; Data</title>
+<meta name="description" content="Download the Docs & Data desktop app for macOS, Windows and Linux.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef1f4; --panel: #fff; --ink: #1b2530; --muted: #5d6a77; --line: #d4dae0; --hover: #f3f5f8;
+    --accent: #2b59c3; --on-accent: #fff; --code: #f3f5f8; --ok: #0f7b5f;
+    --brand: "Avenir Next", Avenir, "Nunito Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141b23; --panel: #1a222c; --ink: #e6eaee; --muted: #98a4b2; --line: #2b3643; --hover: #24303c;
+            --accent: #7aa0f2; --on-accent: #10151a; --code: #111820; --ok: #3fb68e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 var(--brand); background: var(--bg); color: var(--ink); }
+  main { max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align: center; margin-bottom: 28px; }
+  header img { width: 72px; height: 72px; }
+  h1 { font-size: 30px; margin: 10px 0 4px; letter-spacing: -.01em; }
+  h1 .amp { color: var(--accent); }
+  header p { margin: 0; color: var(--muted); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 24px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .step + .step { margin-top: 20px; }
+  .hint { color: var(--muted); font-size: 13px; font-weight: normal; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choices button { font: inherit; font-size: 15px; color: var(--ink); background: transparent; border: 1px solid var(--line);
+    border-radius: 10px; padding: 9px 14px; cursor: pointer; text-align: left; }
+  .choices button small { display: block; color: var(--muted); font-size: 12px; }
+  .choices button:hover { background: var(--hover); }
+  .choices button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .go { display: block; width: 100%; margin-top: 24px; font: inherit; font-weight: 600; font-size: 17px; padding: 14px;
+    border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); cursor: pointer; text-align: center; text-decoration: none; }
+  .go:hover { filter: brightness(1.08); }
+  .meta { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .done { display: none; margin-top: 20px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .done.show { display: block; }
+  .done h3 { margin: 0 0 6px; font-size: 15px; color: var(--ok); }
+  ol { margin: 6px 0 0; padding-left: 20px; }
+  li + li { margin-top: 4px; }
+  .cmd { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code); }
+  .cmd code { flex: 1; font: 13px/1.4 var(--mono); padding: 11px 12px; overflow-x: auto; white-space: nowrap; }
+  .cmd button { font: inherit; font-size: 13px; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 0 14px; cursor: pointer; }
+  a { color: var(--accent); }
+  .links { text-align: center; font-size: 14px; color: var(--muted); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="">
+    <h1>Docs <span class="amp">&amp;</span> Data</h1>
+    <p>Every file. One window. Free and open source.</p>
+  </header>
+
+  <section class="card" id="picker">
+    <div class="step">
+      <h2>Which computer is this for? <span class="hint" id="detected"></span></h2>
+      <div class="choices" data-q="os">
+        <button data-v="mac">macOS<small>Apple silicon &amp; Intel</small></button>
+        <button data-v="win">Windows<small>10 and 11, 64-bit</small></button>
+        <button data-v="linux">Linux<small>64-bit (x86_64)</small></button>
+      </div>
+    </div>
+
+    <div class="step hidden" id="q-linux">
+      <h2>Which Linux do you use?</h2>
+      <div class="choices" data-q="linux">
+        <button data-v="deb">Ubuntu, Debian, Mint, Pop!_OS<small>.deb package</small></button>
+        <button data-v="rpm">Fedora, openSUSE, RHEL<small>.rpm package</small></button>
+        <button data-v="appimage">Something else / not sure<small>AppImage, runs anywhere</small></button>
+      </div>
+    </div>
+
+    <div class="step hidden" id="q-win">
+      <h2>Which installer?</h2>
+      <div class="choices" data-q="win">
+        <button data-v="exe">Standard installer<small>Recommended, no admin needed</small></button>
+        <button data-v="msi">MSI package<small>For IT / managed PCs</small></button>
+      </div>
+    </div>
+
+    <a class="go" id="go" href="#">Download</a>
+    <div class="meta" id="meta"></div>
+
+    <div class="done" id="done">
+      <h3>✓ Your download has started</h3>
+      <div id="next"></div>
+      <p class="hint" style="margin:10px 0 0">Didn't start? <a id="retry" href="#">Click here</a>.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Or install with one command <span class="hint">(handles everything, including updates)</span></h2>
+    <p class="hint" id="cmd-label" style="margin:0 0 8px"></p>
+    <div class="cmd"><code id="cmd"></code><button id="copy">Copy</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Browser extension <span class="hint">Chrome, Edge, Brave, Firefox</span></h2>
+    <p style="margin:0">Every new tab becomes Docs &amp; Data, and downloaded files open as you meet them.
+      Get <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension.zip">Chrome / Edge / Brave</a>
+      or <a href="https://github.com/Pokharel997/Docs-and-Data/releases/latest/download/DocsAndData-extension-firefox.zip">Firefox</a>
+      — see the <a href="https://github.com/Pokharel997/Docs-and-Data#get-started">install steps</a>.</p>
+  </section>
+
+  <p class="links">
+    <a href="https://github.com/Pokharel997/Docs-and-Data">GitHub</a> ·
+    <a href="https://github.com/Pokharel997/Docs-and-Data/releases">All releases</a> ·
+    <a href="https://github.com/Pokharel997/Docs-and-Data/raw/main/marketing/install-guide.pdf">Install guide</a> ·
+    <a href="https://github.com/Pokharel997/Docs-and-Data/issues">Report a problem</a>
+  </p>
+</main>
+
+<script>
+(() => {
+  const REPO = 'Pokharel997/Docs-and-Data';
+  const DL = `https://github.com/${REPO}/releases/latest/download/`;
+  const RAW = `https://raw.githubusercontent.com/${REPO}/main/`;
+  const FILES = {
+    mac: { file: 'DocsAndData-macos.dmg', label: 'macOS (.dmg)' },
+    exe: { file: 'DocsAndData-windows-x64-setup.exe', label: 'Windows installer (.exe)' },
+    msi: { file: 'DocsAndData-windows-x64.msi', label: 'Windows (.msi)' },
+    deb: { file: 'DocsAndData-linux-amd64.deb', label: 'Linux (.deb)' },
+    rpm: { file: 'DocsAndData-linux-x86_64.rpm', label: 'Linux (.rpm)' },
+    appimage: { file: 'DocsAndData-linux-x86_64.AppImage', label: 'Linux (AppImage)' },
+  };
+  const NEXT = {
+    mac: `<ol><li>Open <b>DocsAndData-macos.dmg</b> from your Downloads.</li>
+          <li>Drag <b>Docs &amp; Data</b> into <b>Applications</b>.</li>
+          <li>First launch: if macOS says it can't be checked, open System Settings → Privacy &amp; Security → <b>Open Anyway</b>.
+              (The one-line command below skips this.)</li></ol>`,
+    exe: `<ol><li>Run <b>DocsAndData-windows-x64-setup.exe</b> from your Downloads.</li>
+          <li>If SmartScreen appears, click <b>More info → Run anyway</b>.</li>
+          <li>Open Docs &amp; Data from the Start menu.</li></ol>`,
+    msi: `<ol><li>Run <b>DocsAndData-windows-x64.msi</b> from your Downloads.</li>
+          <li>If SmartScreen appears, click <b>More info → Run anyway</b>.</li></ol>`,
+    deb: `<ol><li>Double-click the file to open it in Software, then <b>Install</b>; or in a terminal:<br>
+          <code>sudo apt install ~/Downloads/DocsAndData-linux-amd64.deb</code></li></ol>`,
+    rpm: `<ol><li>Double-click the file to install it; or in a terminal:<br>
+          <code>sudo dnf install ~/Downloads/DocsAndData-linux-x86_64.rpm</code></li></ol>`,
+    appimage: `<ol><li>Make it runnable: <code>chmod +x ~/Downloads/DocsAndData-linux-x86_64.AppImage</code></li>
+          <li>Double-click it to start. (Needs FUSE 2: package <code>libfuse2</code> or <code>fuse2</code>.)</li></ol>`,
+  };
+  const CMDS = {
+    unix: { label: 'Paste into Terminal (macOS, Linux):', cmd: `curl -fsSL ${RAW}install.sh | sh` },
+    win: { label: 'Paste into PowerShell (Windows):', cmd: `irm ${RAW}install.ps1 | iex` },
+  };
+
+  // Best guess from the browser; the user can change any answer.
+  const ua = navigator.userAgent;
+  const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua);
+  let os = /Win/i.test(plat + ua) ? 'win' : /Mac/i.test(plat + ua) && !mobile ? 'mac' : /Linux|X11|CrOS/i.test(plat + ua) && !mobile ? 'linux' : 'mac';
+  const detected = !mobile && /Win|Mac|Linux|X11/i.test(plat + ua);
+  const state = {
+    os,
+    linux: /Fedora|Red Hat|SUSE|CentOS/i.test(ua) ? 'rpm' : /Ubuntu|Debian|Mint/i.test(ua) ? 'deb' : 'deb',
+    win: 'exe',
+  };
+  const params = new URLSearchParams(location.search);
+  if (['mac', 'win', 'linux'].includes(params.get('os'))) state.os = params.get('os');  // e.g. ?os=linux
+
+  const $ = (id) => document.getElementById(id);
+  if (detected) $('detected').textContent = '— we guessed from your browser';
+  if (mobile) $('detected').textContent = '— Docs & Data is a desktop app; pick the computer to install on';
+
+  function key() { return state.os === 'win' ? state.win : state.os === 'linux' ? state.linux : 'mac'; }
+
+  function render() {
+    document.querySelectorAll('.choices').forEach((group) => {
+      const q = group.dataset.q;
+      group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(state[q] === b.dataset.v)));
+    });
+    $('q-linux').classList.toggle('hidden', state.os !== 'linux');
+    $('q-win').classList.toggle('hidden', state.os !== 'win');
+    const f = FILES[key()];
+    $('go').href = DL + f.file;
+    $('go').textContent = `Download for ${f.label}`;
+    $('meta').textContent = 'Latest version · free · from GitHub Releases';
+    $('retry').href = DL + f.file;
+    $('next').innerHTML = NEXT[key()];
+    const c = state.os === 'win' ? CMDS.win : CMDS.unix;
+    $('cmd-label').textContent = c.label;
+    $('cmd').textContent = c.cmd;
+    $('done').classList.remove('show');
+  }
+
+  document.querySelectorAll('.choices').forEach((group) => {
+    group.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      state[group.dataset.q] = b.dataset.v;
+      render();
+    });
+  });
+
+  // The link points straight at the file, so the download starts in place; then show the next steps.
+  $('go').addEventListener('click', () => setTimeout(() => $('done').classList.add('show'), 150));
+
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('cmd').textContent); $('copy').textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren($('cmd')); $('copy').textContent = 'Press ⌘/Ctrl+C'; }
+    setTimeout(() => ($('copy').textContent = 'Copy'), 1800);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
