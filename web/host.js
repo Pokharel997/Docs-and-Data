@@ -8,7 +8,7 @@
 const Host = (() => {
   const mac = window.webkit?.messageHandlers?.native;
   const tauri = window.__TAURI__?.core;
-  const isExt = location.protocol === 'chrome-extension:' && !!window.chrome?.runtime?.id;
+  const isExt = /^(chrome|moz)-extension:$/.test(location.protocol) && !!window.chrome?.runtime?.id;
   const kind = mac ? 'mac' : tauri ? 'linux' : isExt ? 'extension' : 'browser';
   const desktop = kind === 'mac' || kind === 'linux';
 
@@ -39,6 +39,7 @@ const Host = (() => {
     kind, desktop,
     viewer: false, // every host edits; kept so a read-only build stays possible
     ext: kind === 'extension',
+    firefox: location.protocol === 'moz-extension:', // the extension in Firefox: no file:// access
     call, post,
     // URL the web view can play/show for a file on disk
     mediaURL: path => tauri ? tauri.convertFileSrc(path) : 'file://' + path.split('/').map(encodeURIComponent).join('/'),

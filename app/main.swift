@@ -155,7 +155,8 @@ enum NativeHost {
     static let name = "com.datadocs.host"
     static let origin = "chrome-extension://cigokpbknkfmhhhinjnejdabdfefbgeb/"
 
-    static var isHostLaunch: Bool { CommandLine.arguments.dropFirst().contains { $0.hasPrefix("chrome-extension://") } }
+    static let firefoxID = "docs-and-data@pokharel997.github.io"  // extension/build.sh (Firefox)
+    static var isHostLaunch: Bool { CommandLine.arguments.dropFirst().contains { $0.hasPrefix("chrome-extension://") || $0 == firefoxID } }
 
     static func run() -> Never {
         let input = FileHandle.standardInput
@@ -272,6 +273,20 @@ enum NativeHost {
             if (try? Data(contentsOf: file)) == data { continue }
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try? data.write(to: file)
+        }
+        // Firefox: the same helper, its own file listing the extension's ID
+        var ff = manifest
+        ff.removeValue(forKey: "allowed_origins")
+        ff["allowed_extensions"] = [firefoxID]
+        let mozilla = support.appendingPathComponent("Mozilla", isDirectory: true)
+        if FileManager.default.fileExists(atPath: mozilla.path),
+           let ffData = try? JSONSerialization.data(withJSONObject: ff, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) {
+            let dir = mozilla.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
+            let file = dir.appendingPathComponent("\(name).json")
+            if (try? Data(contentsOf: file)) != ffData {
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                try? ffData.write(to: file)
+            }
         }
     }
 }
@@ -577,6 +592,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 printPaged(width: w, height: h)
             } else { printPage(nil) }
         case "ready": reply(req, nil)  // files waiting for the page are opened when it finishes loading
+        case "appInfo":  // the page checks GitHub for a newer release and links to it
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+            reply(req, ["version": version, "updates": "notify"])
         case "stat":
             let path = msg["path"] as? String ?? ""
             if let info = Files.stat(path) { reply(req, info) } else { reply(req, nil, "File not found") }

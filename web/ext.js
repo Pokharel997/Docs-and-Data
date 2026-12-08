@@ -131,6 +131,7 @@ function addExtRecent(item) {
 }
 
 function fileAccessAllowed() {
+  if (Host.firefox) return Promise.resolve(true); // nothing to switch on: local files go to the desktop app
   return new Promise(res => chrome.extension?.isAllowedFileSchemeAccess ? chrome.extension.isAllowedFileSchemeAccess(res) : res(true));
 }
 
@@ -190,6 +191,7 @@ const nameOfURL = url => { try { return decodeURIComponent(new URL(url).pathname
 
 async function openAddress(url) {
   if (!url) return;
+  if (url.startsWith('file://') && Host.firefox) return openLocalInApp(url);
   if (url.startsWith('file://')) return url.endsWith('/') ? openFileFolder(url) : openFileURL(url);
   if (!/^https?:\/\//i.test(url)) return toast('Enter a full link starting with https:// or file://');
   if (googleLink(url)) return openGoogleLink(url); // Google allows these downloads without a site permission
@@ -238,6 +240,16 @@ function askGoogleAccess(text, g) {
     closeTab(tab);
     openGoogleLink(text);
   };
+}
+
+// Firefox doesn't let extensions read local files: the desktop app opens them (or use Open files / drag them in)
+async function openLocalInApp(url) {
+  try {
+    await hostSend({ cmd: 'open', paths: [pathOfURL(url)] });
+    toast(`Opening ${nameOfURL(url)} in the Docs & Data app…`);
+  } catch {
+    toast('Firefox can’t open local files in extensions. Drag the file here, use Open files, or install the desktop app.', 8000);
+  }
 }
 
 async function openFileURL(url) {

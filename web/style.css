@@ -523,6 +523,7 @@ textarea.pdf-field { resize: none; padding: 2px 3px; line-height: 1.2; }
 .menu hr { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
 .toast { position: fixed; bottom: 18px; right: 18px; z-index: 60; background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: var(--slate-ink); padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); opacity: 0; transform: translateY(8px); transition: .18s; pointer-events: none; max-width: 440px; }
 .toast.show { opacity: 1; transform: none; }
+.update-note { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 61; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; }
 dialog { border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 22px 24px; max-width: 540px; color: var(--ink); background: var(--raise); }
 dialog::backdrop { background: rgba(10,14,18,.4); }
 dialog:not(#printPreview) h2 { margin: 0 0 12px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }

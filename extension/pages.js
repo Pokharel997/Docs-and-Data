@@ -14,6 +14,8 @@ for (const [kind, list] of Object.entries(DD_KINDS)) list.split(' ').forEach(e =
 
 const DD_LABEL = { csv: 'spreadsheet', doc: 'document', json: 'JSON file', media: 'file', pdf: 'PDF', text: 'text file' };
 const ddVIEWER = chrome.runtime.getURL('index.html');
+// Firefox doesn't let extension pages read file:// addresses: local files go to the desktop app instead
+const DD_FIREFOX = location.protocol === 'moz-extension:';
 const ddExtOf = url => (/\.([^./?#]+)(?:[?#]|$)/.exec(url)?.[1] || '').toLowerCase();
 const ddNameOf = url => {
   try { return decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() || '') || url; } catch { return url; }

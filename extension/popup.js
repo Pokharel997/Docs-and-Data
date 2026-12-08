@@ -21,13 +21,19 @@ const $ = id => document.getElementById(id);
       window.close();
     };
     if (page.local && !page.folder) $('edit').classList.remove('hide');
+    if (page.local && DD_FIREFOX) { // Firefox can't read local files here: the desktop app opens them
+      $('open').classList.add('hide');
+      $('edit').textContent = page.folder ? 'Open folder in the desktop app' : 'Open in the desktop app';
+      $('edit').classList.remove('hide');
+      $('edit').classList.add('primary');
+    }
   } else {
     $('why').textContent = page.what;
     $('why').classList.remove('hide');
   }
 
   // needed for local pages and for opening finished downloads
-  if (chrome.extension.isAllowedFileSchemeAccess) {
+  if (chrome.extension.isAllowedFileSchemeAccess && !DD_FIREFOX) {
     chrome.extension.isAllowedFileSchemeAccess(ok => $('access').classList.toggle('hide', ok));
   }
   $('perm').onclick = e => { e.preventDefault(); chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }); window.close(); };

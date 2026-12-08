@@ -5,6 +5,9 @@ __pycache__/
 node_modules/
 dist/
 extension/dist/
+extension/dist-*/
 extension/*.zip
 linux/src-tauri/target/
 /package-lock.json
+# Firefox Add-ons API keys (never commit)
+.amo-keys

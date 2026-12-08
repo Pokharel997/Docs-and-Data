@@ -1,6 +1,7 @@
 {
   "name": "data-docs-desktop",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "version": "1.0.0",
   "description": "Docs & Data for Linux (and Windows) - Tauri shell around ../web",
   "scripts": {
