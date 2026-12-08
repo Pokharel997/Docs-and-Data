@@ -97,10 +97,9 @@ Not supported: Parquet, EPUB, `.7z` `.rar` `.tar.bz2` `.tar.xz`, password-protec
 ### Releases and updates
 
 - Push a tag like `v1.2.3` (plain numbers only; Windows installers allow nothing else). GitHub Actions builds Linux, Windows, macOS and the extension and publishes a release with plain file names (`DocsAndData-linux-amd64.deb`…) and `latest.json`.
-- Installed apps check `latest.json` once a day (Command palette → **Check for updates** checks now). Windows and Linux install the update themselves; `.deb`/`.rpm` ask for the admin password. The Mac app links to the download. Flatpak installs are updated by Flatpak.
+- Installed apps check `latest.json` once a day (Command palette → **Check for updates** checks now). Windows and Linux install the update themselves; `.deb`/`.rpm` ask for the admin password. The Mac app links to the download.
 - Updates are signed. The private key is in the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; the public key is in `linux/src-tauri/tauri.conf.json`. **Losing the private key means installed apps can never update again**, so keep a backup of it.
 - One-line installers: `install.sh` (Linux, macOS) and `install.ps1` (Windows) download the latest release.
-- Flathub: see `flatpak/README.md`.
 
 The `.docx`, `.xlsx`, zip, Markdown and YAML code is built in (`web/*.js`). PDFs use two vendored libraries, loaded only when a PDF is opened: [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174 (`web/pdfjs.min.js`, `web/pdfjs.worker.min.js`, Apache-2.0) to draw pages and [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (`web/pdf-lib.min.js`, MIT) to write them.
 

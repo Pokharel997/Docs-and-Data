@@ -1,6 +1,6 @@
 # Publishing Docs & Data
 
-How to put the extension in the browser stores and the app on Flathub. Build everything first:
+How to put the extension in the browser stores. Build everything first:
 
 ```sh
 bash extension/build.sh --zip
@@ -11,7 +11,6 @@ bash extension/build.sh --zip
 | Chrome Web Store | `extension/data-docs-extension-store.zip` | $5 once | 1–7 days |
 | Edge Add-ons | `extension/data-docs-extension-store.zip` | free | up to 7 days |
 | Firefox Add-ons | `extension/data-docs-extension-firefox.zip` | free | minutes (unlisted) to days (listed) |
-| Flathub | see [flatpak/README.md](../flatpak/README.md) | free | days to weeks |
 
 Every new upload needs a higher `version` in `extension/manifest.json`.
 
